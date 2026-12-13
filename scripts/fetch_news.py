@@ -23,6 +23,7 @@ import json
 import os
 import re
 import shutil
+import time as _time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -374,11 +375,8 @@ SOURCES = [
     SourceConfig('ESA Space Science',           'https://www.esa.int/rssfeed/Our_Activities/Space_Science',                             'rss',  'agency',   95),
     SourceConfig('ESA Hubble News',             'https://esahubble.org/news/feed/',                                                     'rss',  'agency',   94),
     SourceConfig('CERN News',                   'https://home.cern/api/news/news/feed.rss',                                            'rss',  'agency',   93),
-    SourceConfig('NASA Earth Observatory',      'https://earthobservatory.nasa.gov/feeds/earth-observatory.rss',                        'rss',  'agency',   92),
     SourceConfig('NSF News',                    'https://www.nsf.gov/rss/rss_www_news.xml',                                             'rss',  'agency',   91),
     SourceConfig('ESA Space News',              'https://www.esa.int/rssfeed/Our_Activities/Space_News',                                'rss',  'agency',   90),
-    SourceConfig('NIH News Releases',           'https://www.nih.gov/news-releases/feed.xml',                                           'rss',  'agency',   86),
-
     # ── Periódicos e canais científicos: alto peso, mas sem dominar volume ───
     SourceConfig('Nature',                      'http://feeds.nature.com/nature/rss/current',                                           'rss',  'journal',  92),
     SourceConfig('Nature Astronomy',            'http://feeds.nature.com/natastron/rss/current',                                        'rss',  'journal',  91),
@@ -398,9 +396,6 @@ SOURCES = [
     # ── Phys.org: útil para volume, mas limitado para não virar agregador cru ─
     SourceConfig('Phys.org Space',              'https://phys.org/rss-feed/space-news/',                                               'rss',  'news',     66),
     SourceConfig('Phys.org Physics',            'https://phys.org/rss-feed/physics-news/',                                             'rss',  'news',     62),
-    SourceConfig('Phys.org Biology',            'https://phys.org/rss-feed/biology-news/',                                             'rss',  'news',     60),
-    SourceConfig('Phys.org Chemistry',          'https://phys.org/rss-feed/chemistry-news/',                                           'rss',  'news',     59),
-
     # ── arXiv preprints: ciência de ponta, sempre como resultado provisório ──
     SourceConfig('arXiv Astrophysics',
         'https://export.arxiv.org/api/query?search_query=(cat:astro-ph.*+AND+(all:exoplanet+OR+all:galaxy+OR+all:%22dark+matter%22+OR+all:%22dark+energy%22+OR+all:%22black+hole%22+OR+all:cosmology+OR+all:%22gravitational+wave%22+OR+all:supernova+OR+all:jwst+OR+all:euclid+OR+all:mars+OR+all:moon))'
@@ -422,18 +417,6 @@ SOURCES = [
         'https://export.arxiv.org/api/query?search_query=((cat:quant-ph+OR+cat:hep-ph+OR+cat:hep-ex+OR+cat:physics.plasm-ph+OR+cat:cond-mat.mtrl-sci)+AND+(all:quantum+OR+all:particle+OR+all:muon+OR+all:plasma+OR+all:higgs+OR+all:quark+OR+all:superconductor+OR+all:topological))'
         '&sortBy=submittedDate&sortOrder=descending&max_results=16',
         'atom', 'preprint', 61),
-    SourceConfig('arXiv Quantitative Biology',
-        'https://export.arxiv.org/api/query?search_query=(cat:q-bio.*+AND+(all:biology+OR+all:cell+OR+all:genome+OR+all:protein+OR+all:disease+OR+all:microbe+OR+all:evolution+OR+all:crispr))'
-        '&sortBy=submittedDate&sortOrder=descending&max_results=16',
-        'atom', 'preprint', 56),
-    SourceConfig('arXiv Chemical Physics',
-        'https://export.arxiv.org/api/query?search_query=((cat:physics.chem-ph+OR+cat:cond-mat.soft)+AND+(all:chemistry+OR+all:chemical+OR+all:molecule+OR+all:catalyst+OR+all:spectroscopy+OR+all:reaction+OR+all:polymer+OR+all:synthesis))'
-        '&sortBy=submittedDate&sortOrder=descending&max_results=16',
-        'atom', 'preprint', 55),
-    SourceConfig('arXiv Geophysics',
-        'https://export.arxiv.org/api/query?search_query=((cat:physics.geo-ph+OR+cat:physics.ao-ph)+AND+(all:earth+OR+all:climate+OR+all:ocean+OR+all:atmosphere+OR+all:geophysics+OR+all:magnetic+OR+all:weather+OR+all:glacier))'
-        '&sortBy=submittedDate&sortOrder=descending&max_results=16',
-        'atom', 'preprint', 55),
 ]
 
 
@@ -449,10 +432,8 @@ SOURCE_BASE_CAPS = {
     'ESA Space Science': 3,
     'ESA Hubble News': 2,
     'CERN News': 2,
-    'NASA Earth Observatory': 3,
     'NSF News': 3,
     'ESA Space News': 3,
-    'NIH News Releases': 2,
 
     'Nature': 2,
     'Nature Astronomy': 2,
@@ -470,17 +451,12 @@ SOURCE_BASE_CAPS = {
 
     'Phys.org Space': 2,
     'Phys.org Physics': 1,
-    'Phys.org Biology': 1,
-    'Phys.org Chemistry': 1,
 
     'arXiv Astrophysics': 2,
     'arXiv Cosmology': 1,
     'arXiv High Energy Astrophysics': 1,
     'arXiv Earth & Planetary': 1,
     'arXiv Physics Frontiers': 1,
-    'arXiv Quantitative Biology': 1,
-    'arXiv Chemical Physics': 1,
-    'arXiv Geophysics': 1,
 }
 
 SOURCE_MAX_CAPS = {
@@ -490,10 +466,8 @@ SOURCE_MAX_CAPS = {
     'ESA Space Science': 4,
     'ESA Hubble News': 3,
     'CERN News': 3,
-    'NASA Earth Observatory': 4,
     'NSF News': 4,
     'ESA Space News': 4,
-    'NIH News Releases': 3,
 
     'Nature': 3,
     'Nature Astronomy': 3,
@@ -512,17 +486,12 @@ SOURCE_MAX_CAPS = {
     # Phys.org fica limitado também em grupo, abaixo.
     'Phys.org Space': 3,
     'Phys.org Physics': 2,
-    'Phys.org Biology': 2,
-    'Phys.org Chemistry': 1,
 
     'arXiv Astrophysics': 2,
     'arXiv Cosmology': 2,
     'arXiv High Energy Astrophysics': 2,
     'arXiv Earth & Planetary': 2,
     'arXiv Physics Frontiers': 2,
-    'arXiv Quantitative Biology': 1,
-    'arXiv Chemical Physics': 1,
-    'arXiv Geophysics': 1,
 }
 
 SOURCE_GROUP_MINIMUMS = {
@@ -3206,10 +3175,11 @@ def compute_editorial_profile(item: dict) -> dict:
         accessibility_score += 8
     if any(hint in low for hint in HARD_RESEARCH_HINTS):
         evidence_score += 6
-    if category in ('Astronomia', 'Cosmologia', 'Astrofísica', 'Exoplanetas'):
-        relevance_score += 8
-    elif category in ('Física', 'Química'):
-        relevance_score += 2
+    # Regra editorial de 12/12/2026: astrofísica primeiro, astronomia depois.
+    relevance_score += {
+        'Astrofísica': 30, 'Cosmologia': 26, 'Exoplanetas': 24,
+        'Astronomia': 20, 'Física': 4,
+    }.get(category, -35)
     if item.get('source_type') == 'preprint' and not any(kw in low for kw in BROAD_INTEREST_PREPRINT_HINTS):
         risk_score += 24
         relevance_score -= 12
@@ -3249,6 +3219,8 @@ def is_noise(item: dict) -> bool:
         return True
     if _looks_like_service_or_schedule_item(item):
         return True
+    if profile['category'] in ('Biologia', 'Química', 'Ciências da Terra'):
+        return True  # fora do escopo: astrofísica e astronomia (12/12/2026)
     if profile['overall'] < 58:
         return True
     if len(item['summary']) < 40:
@@ -3279,8 +3251,7 @@ def dedupe_and_rank(items: list[dict]) -> list[dict]:
     per_category: Counter = Counter()
     ranked = []
     category_order = [
-        'Astronomia', 'Cosmologia', 'Astrofísica', 'Exoplanetas',
-        'Física', 'Biologia', 'Química', 'Ciências da Terra'
+        'Astrofísica', 'Cosmologia', 'Exoplanetas', 'Astronomia', 'Física',
     ]
 
     decorated = []
@@ -3496,17 +3467,77 @@ def translate_text(text: str, target_lang: str) -> str:
         'client': 'gtx', 'sl': 'auto', 'tl': target_lang, 'dt': 't', 'q': text,
     })
     url = f'{TRANSLATE_ENDPOINT}?{params}'
-    try:
-        raw = fetch(url, timeout=TRANSLATE_TIMEOUT)
-        data = json.loads(raw.decode('utf-8', errors='ignore'))
-        translated = ''.join(part[0] for part in (data[0] or []) if part and part[0]).strip()
-        if translated:
-            TRANSLATION_CACHE[cache_key] = translated
-            return translated
-    except Exception:
-        pass
+    for attempt in range(3):
+        try:
+            raw = fetch(url, timeout=TRANSLATE_TIMEOUT)
+            data = json.loads(raw.decode('utf-8', errors='ignore'))
+            translated = ''.join(part[0] for part in (data[0] or []) if part and part[0]).strip()
+            if translated and translated != text:
+                TRANSLATION_CACHE[cache_key] = translated
+                return translated
+            if translated and target_lang == 'pt' and not is_probably_english(translated):
+                TRANSLATION_CACHE[cache_key] = translated
+                return translated
+        except Exception:
+            pass
+        if attempt < 2:
+            _time.sleep(2 * (attempt + 1))
+    print(f'⚠️  Tradução para {target_lang} falhou, mantendo original: {text[:80]}')
     TRANSLATION_CACHE[cache_key] = text
     return text
+
+
+_EN_STOP = set('the and of to in for with on is are from that this as by an be or at it its has have were was will can'.split())
+_PT_STOP = set('de a o que e do da em um para com uma os no se na por mais as dos como mas foi ao das tem'.split())
+
+
+def is_probably_english(text: str) -> bool:
+    words = re.findall(r"[a-zà-ÿ]+", strip_html(text or '').lower())
+    if len(words) < 4:
+        return False
+    en = sum(w in _EN_STOP for w in words)
+    pt = sum(w in _PT_STOP for w in words)
+    return en > pt and en >= 3
+
+
+def _translate_html_paragraphs(body_html: str) -> str:
+    def repl(match):
+        inner = match.group(2)
+        if 'art-source' in match.group(1):
+            return match.group(0)
+        plain = collapse_ws(strip_html(inner))
+        if not plain or not is_probably_english(plain):
+            return match.group(0)
+        return f'<p{match.group(1)}>{html.escape(translate_text(plain, "pt"))}</p>'
+    return re.sub(r'<p([^>]*)>(.*?)</p>', repl, body_html or '', flags=re.S)
+
+
+def repair_english_pt_post(post: dict) -> bool:
+    """Traduz campos PT que ficaram em inglês. Retorna True se reparou."""
+    if not (is_probably_english(post.get('body_pt') or '') or is_probably_english(post.get('title_pt') or '')):
+        post['ptLanguageStatus'] = 'pt'
+        return False
+    for pt_field, en_field in [('title_pt', 'title_en'), ('sub_pt', 'sub_en'), ('excerpt_pt', 'excerpt_en'), ('imageAlt_pt', 'imageAlt_en')]:
+        current = post.get(pt_field) or ''
+        if is_probably_english(current) or current == (post.get(en_field) or ''):
+            source = post.get(en_field) or current
+            if source:
+                post[pt_field] = translate_text(source, 'pt')
+    post['body_pt'] = _translate_html_paragraphs(post.get('body_pt') or '')
+    post['title'] = post.get('title_pt') or post.get('title')
+    post['sub'] = truncate(post.get('sub_pt') or '', 180)
+    post['excerpt'] = truncate(post.get('excerpt_pt') or post.get('sub_pt') or '', 260)
+    post['body'] = post['body_pt']
+    post['imageAlt'] = post.get('imageAlt_pt') or post.get('imageAlt')
+    facts = [_strip_highlight_prefix(x) for x in (post.get('highlights_pt') or [])]
+    facts = [translate_text(f, 'pt') if is_probably_english(f) else f for f in facts]
+    post['highlights'] = build_highlights(post['title_pt'], post['sub_pt'], facts, post.get('sourceType') or 'news', 'pt')
+    post['highlights_pt'] = post['highlights']
+    still = is_probably_english(post.get('body_pt') or '') or is_probably_english(post.get('title_pt') or '')
+    post['ptLanguageStatus'] = 'english' if still else 'pt'
+    if not still:
+        post.pop('_preserveContent', None)
+    return not still
 
 
 def distinct_facts(facts: list[str], limit: int = 4) -> list[str]:
@@ -5838,6 +5869,13 @@ def main() -> None:
     else:
         print('\nNenhum post novo para revisão Gemini; conteúdo antigo preservado.')
 
+    repaired = sum(1 for p in posts if repair_english_pt_post(p))
+    if repaired:
+        print(f'Idioma PT: {repaired} matérias reparadas de inglês para português.')
+    blocked = [p for p in new_posts if p.get('ptLanguageStatus') == 'english']
+    if blocked:
+        print(f'⚠️  {len(blocked)} matérias novas bloqueadas: edição PT continuaria em inglês.')
+        posts = [p for p in posts if p not in blocked]
     save_posts(posts)
     counts_type = Counter(post['sourceType'] for post in posts)
     counts_cat = Counter(post['cat'] for post in posts)
