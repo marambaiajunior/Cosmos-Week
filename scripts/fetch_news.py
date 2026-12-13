@@ -82,6 +82,7 @@ def static_article_needs_rebuild(path: Path) -> bool:
 
 
 MAX_POSTS = 40
+MAX_ARCHIVE_POSTS = 100         # acervo público: só as 100 notícias mais recentes (decisão de 12/12/2026)
 MAX_POSTS_PER_SOURCE = 5
 MAX_PREPRINTS = 14
 MIN_POSTS_PER_CATEGORY = 3
@@ -4976,6 +4977,8 @@ def render_static_article_page(post: dict, lang: str = 'pt') -> str:
   <meta name="twitter:image:alt" content="{html_escape_attr(image_alt)}">
   <script type="application/ld+json">{json_ld}</script>
   <link rel="stylesheet" href="/assets/css/article-base-9074bbeafde7.css">
+  <link rel="stylesheet" href="/assets/css/nav-modern.css">
+  <script defer src="/assets/js/nav-modern.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#articleMain">{'Skip to main content' if is_en else 'Pular para o conteúdo principal'}</a>
@@ -5297,10 +5300,35 @@ def merge_archive_posts(current_posts: list[dict]) -> list[dict]:
         if slug:
             merged[slug] = post
 
-    archive_posts = sort_posts_desc(list(merged.values()))
+    archive_posts = sort_posts_desc(list(merged.values()))[:MAX_ARCHIVE_POSTS]
     for idx, post in enumerate(archive_posts, start=1):
         post['id'] = idx
     return archive_posts
+
+def prune_article_dirs(archive_posts: list[dict]) -> int:
+    """Remove pastas de notícias fora do acervo de MAX_ARCHIVE_POSTS.
+
+    Links antigos passam a cair na página 404, que redireciona para a home.
+    Só apaga diretórios com index.html dentro de noticia/ e en/news/.
+    """
+    keep = {collapse_ws(str(post.get('slug') or '')) for post in archive_posts}
+    keep.discard('')
+    if not keep:
+        return 0
+    removed = 0
+    for base in (PREVIEW_DIR, PREVIEW_EN_DIR):
+        if not base.is_dir():
+            continue
+        for child in base.iterdir():
+            if child.name in keep or child.is_symlink() or not child.is_dir():
+                continue
+            if not (child / 'index.html').is_file():
+                continue
+            shutil.rmtree(child)
+            removed += 1
+    if removed:
+        print(f'Poda do acervo: {removed} pastas de notícias antigas removidas (teto de {MAX_ARCHIVE_POSTS}).')
+    return removed
 
 def save_archive_posts(posts: list[dict]) -> None:
     sanitized = sanitize_posts(sort_posts_desc(posts))
@@ -5551,6 +5579,7 @@ def save_posts(posts: list[dict]) -> None:
     build_sitemap(output_posts, serializable_posts(archive_posts))
     build_robots()
     build_preview_pages(archive_posts, rebuild_slugs=load_run_new_slugs_marker())
+    prune_article_dirs(archive_posts)
 
 
 def load_all_items() -> list[dict]:
