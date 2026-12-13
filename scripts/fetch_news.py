@@ -169,39 +169,39 @@ MESES_PT = {
 }
 
 IMG = {
-    'pillars': 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/68/Pillars_of_creation_2014_HST_WFC3-UVIS_full-res_denoised.jpg/1280px-Pillars_of_creation_2014_HST_WFC3-UVIS_full-res_denoised.jpg',
-    'andromeda': 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/Andromeda_Galaxy_%28with_h-alpha%29.jpg/1280px-Andromeda_Galaxy_%28with_h-alpha%29.jpg',
-    'hubbledeep': 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2f/Hubble_ultra_deep_field.jpg/1280px-Hubble_ultra_deep_field.jpg',
-    'milkyway': 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a0/Milky_Way%2C_above_Mauna_Kea_-_by_Luc_Viatour.jpg/1280px-Milky_Way%2C_above_Mauna_Kea_-_by_Luc_Viatour.jpg',
-    'orion': 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f3/Orion_Nebula_-_Hubble_2006_mosaic_18000.jpg/1280px-Orion_Nebula_-_Hubble_2006_mosaic_18000.jpg',
-    'helix': 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d5/NGC7293_%282004%29.jpg/1280px-NGC7293_%282004%29.jpg',
-    'jezero': 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f2/Jezero_Crater_delta_colored_mosaic.jpg/1280px-Jezero_Crater_delta_colored_mosaic.jpg',
-    'moon': 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/FullMoon2010.jpg/1280px-FullMoon2010.jpg',
-    'lunarSouthPole': 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/PIA12233-LROC-ShackletonCrater-SouthPoleMoon.jpg/1280px-PIA12233-LROC-ShackletonCrater-SouthPoleMoon.jpg',
-    'mars': 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/02/OSIRIS_Mars_true_color.jpg/1280px-OSIRIS_Mars_true_color.jpg',
-    'jupiter': 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/2b/Jupiter_and_its_shrunken_Great_Red_Spot.jpg/1280px-Jupiter_and_its_shrunken_Great_Red_Spot.jpg',
-    'saturn': 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/Saturn_during_Equinox.jpg/1280px-Saturn_during_Equinox.jpg',
-    'exoplanetTransit': 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Transiting_Exoplanet_Artist%27s_Impression.jpg/1280px-Transiting_Exoplanet_Artist%27s_Impression.jpg',
-    'exoplanetOcean': 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/Artist%E2%80%99s_impression_of_an_exoplanet.jpg/1280px-Artist%E2%80%99s_impression_of_an_exoplanet.jpg',
-    'blackhole': 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4f/Black_hole_-_Messier_87_crop_max_res.jpg/1280px-Black_hole_-_Messier_87_crop_max_res.jpg',
-    'm87jet': 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8d/M87_jet.jpg/1280px-M87_jet.jpg',
-    'neutronStar': 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4c/Neutron_Star.jpg/1280px-Neutron_Star.jpg',
-    'supernova': 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c3/Cassiopeia_A.jpg/1280px-Cassiopeia_A.jpg',
-    'kilonova': 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/Neutron_star_collision.jpg/1280px-Neutron_star_collision.jpg',
-    'comet': 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Comet_67P_on_19_September_2014_NavCam_mosaic.jpg/1280px-Comet_67P_on_19_September_2014_NavCam_mosaic.jpg',
-    'asteroid': 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/83/243_Ida.jpg/1280px-243_Ida.jpg',
-    'rubin': 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f4/LSST_at_Sunset_%28Cropped%29.jpg/1280px-LSST_at_Sunset_%28Cropped%29.jpg',
-    'particleTracks': 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/LHCb_event_display.jpg/1280px-LHCb_event_display.jpg',
-    'cern': 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/CERN_Globe_and_Main_Building.jpg/1280px-CERN_Globe_and_Main_Building.jpg',
-    'earth': 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/The_Earth_seen_from_Apollo_17.jpg/1280px-The_Earth_seen_from_Apollo_17.jpg',
-    'magneticField': 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Earth%27s_magnetic_field_and_magnetosphere.jpg/1280px-Earth%27s_magnetic_field_and_magnetosphere.jpg',
-    'climate': 'https://upload.wikimedia.org/wikipedia/commons/thumb/2/20/Global_Surface_Temperature_Anomalies_1880-2013.jpg/1280px-Global_Surface_Temperature_Anomalies_1880-2013.jpg',
-    'solar': 'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/The_Sun_by_the_Atmospheric_Imaging_Assembly_of_NASA%27s_Solar_Dynamics_Observatory_-_20100819.jpg/1280px-The_Sun_by_the_Atmospheric_Imaging_Assembly_of_NASA%27s_Solar_Dynamics_Observatory_-_20100819.jpg',
-    'jwst': 'https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Webb_Space_Telescope_faint_red_galaxy.jpg/1280px-Webb_Space_Telescope_faint_red_galaxy.jpg',
-    'dna': 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5f/DNA_orbit_animated_static_thumb.png/1280px-DNA_orbit_animated_static_thumb.png',
-    'cell': 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/7d/Fluorescent_cells.jpg/1280px-Fluorescent_cells.jpg',
-    'molecule': 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/18/HAtomOrbitals.png/1280px-HAtomOrbitals.png',
-    'ocean': 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/1a/24701-nature-natural-beauty.jpg/1280px-24701-nature-natural-beauty.jpg',
+    'pillars': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Pillars_of_creation_2014_HST_WFC3-UVIS_full-res_denoised.jpg/1280px-Pillars_of_creation_2014_HST_WFC3-UVIS_full-res_denoised.jpg',
+    'andromeda': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/Andromeda_Galaxy_%28with_h-alpha%29.jpg/1280px-Andromeda_Galaxy_%28with_h-alpha%29.jpg',
+    'hubbledeep': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2f/Hubble_ultra_deep_field.jpg/1280px-Hubble_ultra_deep_field.jpg',
+    'milkyway': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Iss_Transiting_Of_The_Milky_Way_Mauna_Kea_12_1_2015_%28192446167%29.jpeg/1280px-Iss_Transiting_Of_The_Milky_Way_Mauna_Kea_12_1_2015_%28192446167%29.jpeg',
+    'orion': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Orion_Nebula_-_Hubble_2006_mosaic_18000.jpg/1280px-Orion_Nebula_-_Hubble_2006_mosaic_18000.jpg',
+    'helix': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/NGC7293_%282004%29.jpg/1280px-NGC7293_%282004%29.jpg',
+    'jezero': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Jezero_Crater_delta_ESA23163264.jpeg/1280px-Jezero_Crater_delta_ESA23163264.jpeg',
+    'moon': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/FullMoon2010.jpg/1280px-FullMoon2010.jpg',
+    'lunarSouthPole': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/FullMoon2010.jpg/1280px-FullMoon2010.jpg',
+    'mars': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/OSIRIS_Mars_true_color.jpg/1280px-OSIRIS_Mars_true_color.jpg',
+    'jupiter': 'https://upload.wikimedia.org/wikipedia/commons/2/2b/Jupiter_and_its_shrunken_Great_Red_Spot.jpg',
+    'saturn': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Saturn_during_Equinox.jpg/1280px-Saturn_during_Equinox.jpg',
+    'exoplanetTransit': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Artist%E2%80%99s_impression_of_exoplanet_Corot-9b.jpg/1280px-Artist%E2%80%99s_impression_of_exoplanet_Corot-9b.jpg',
+    'exoplanetOcean': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d8/Artist%27s_impression_of_an_ultra-short-period_planet.jpg/1280px-Artist%27s_impression_of_an_ultra-short-period_planet.jpg',
+    'blackhole': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4f/Black_hole_-_Messier_87_crop_max_res.jpg/1280px-Black_hole_-_Messier_87_crop_max_res.jpg',
+    'm87jet': 'https://upload.wikimedia.org/wikipedia/commons/3/39/M87_jet.jpg',
+    'neutronStar': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fb/Magnetar.tif/lossy-page1-1280px-Magnetar.tif.jpg',
+    'supernova': 'https://upload.wikimedia.org/wikipedia/commons/d/d3/Supernova_Remnant_Cassiopeia_A.jpg',
+    'kilonova': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Eso1733s_Artist%27s_impression_of_merging_neutron_stars.jpg/1280px-Eso1733s_Artist%27s_impression_of_merging_neutron_stars.jpg',
+    'comet': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/Comet_67P_on_19_September_2014_NavCam_mosaic.jpg/1280px-Comet_67P_on_19_September_2014_NavCam_mosaic.jpg',
+    'asteroid': 'https://upload.wikimedia.org/wikipedia/commons/8/89/243_ida_crop.jpg',
+    'rubin': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Iss_Transiting_Of_The_Milky_Way_Mauna_Kea_12_1_2015_%28192446167%29.jpeg/1280px-Iss_Transiting_Of_The_Milky_Way_Mauna_Kea_12_1_2015_%28192446167%29.jpeg',
+    'particleTracks': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/FASER_Detector_Layout.png/1280px-FASER_Detector_Layout.png',
+    'cern': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/FASER_Detector_Layout.png/1280px-FASER_Detector_Layout.png',
+    'earth': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/The_Earth_seen_from_Apollo_17.jpg/1280px-The_Earth_seen_from_Apollo_17.jpg',
+    'magneticField': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/The_Earth_seen_from_Apollo_17.jpg/1280px-The_Earth_seen_from_Apollo_17.jpg',
+    'climate': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Global_Temperature_Anomalies_from_1880_to_2024_%28SVS5450_-_2024GISTEMPMap%29.png/1280px-Global_Temperature_Anomalies_from_1880_to_2024_%28SVS5450_-_2024GISTEMPMap%29.png',
+    'solar': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/The_Sun_by_the_Atmospheric_Imaging_Assembly_of_NASA%27s_Solar_Dynamics_Observatory_-_20100819.jpg/1280px-The_Sun_by_the_Atmospheric_Imaging_Assembly_of_NASA%27s_Solar_Dynamics_Observatory_-_20100819.jpg',
+    'jwst': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/James_Webb_Space_Telescope_Mirror37.jpg/1280px-James_Webb_Space_Telescope_Mirror37.jpg',
+    'dna': 'https://upload.wikimedia.org/wikipedia/commons/d/db/DNA_orbit_animated_static_thumb.png',
+    'cell': 'https://upload.wikimedia.org/wikipedia/commons/4/4f/Animal_Cell_Diagram_Colorful.png',
+    'molecule': 'https://upload.wikimedia.org/wikipedia/commons/c/cf/HAtomOrbitals.png',
+    'ocean': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/24701-nature-natural-beauty.jpg/1280px-24701-nature-natural-beauty.jpg',
 }
 
 BAD_TITLE_PATTERNS = [
@@ -2549,6 +2549,39 @@ _GENERIC_TEMPLATE_MARKERS_PT = [
     'quem comunica o proprio trabalho',
     'detalhes que complicam a historia',
     'insights diarios',
+    # Molde restante visto pelo Humberto em 13/12/2026: frase de abertura
+    # repetida no segundo parágrafo e transições de roteiro fixo.
+    'sem mecanismo e so metade do resultado',
+    'detectar sem ter um mecanismo',
+    'uma deteccao sem mecanismo',
+    'em biologia um efeito observado ganha outro peso',
+    'e comum subestimar a distancia entre achar uma correlacao',
+    'um resultado que ja vem com uma explicacao proposta',
+    'quando da para seguir o caminho da interacao molecular',
+    'reproduzir e o primeiro teste dissecar o mecanismo e o segundo',
+    'da bancada ate a aplicacao costuma levar uma decada',
+    'este resultado ainda esta no comeco desse caminho',
+    'simulacoes que incorporem os dados novos vao ajudar',
+    'quando uma tecnica nova ganha sensibilidade',
+    'e uma das razoes pelas quais experimentos de fisica de precisao',
+    'um sinal intrigante mas com significancia menor',
+    'experimentos da proxima geracao hoje em construcao',
+    'este artigo passou pelo processo editorial',
+    'saiba mais sobre o arxivlabs',
+    'medir uma unica variavel num so lugar',
+    'o valor aparece quando essa medida entra numa serie mais longa',
+    'nas ciencias da terra as perguntas mais importantes cobrem prazos',
+    'por isso o registro guardado no gelo',
+    'quando um resultado entra nesse registro',
+    'na observacao do sistema terra quem da forca',
+    'modelos que incorporem os dados novos vao ajudar',
+    'a importancia esta em encaixar a observacao local',
+    'medir uma variavel em um lugar e em um instante so ganha sentido',
+    'o resultado atual deve ser lido com essa historia em mente',
+    'nos proximos anos programas como euclid desi e o observatorio rubin vao entregar',
+    'no fundo a pergunta e se o efeito descrito',
+    'em biologia um efeito observado',
+    'nos proximos anos programas como euclid',
 ]
 
 _GENERIC_FACT_MARKERS_PT = [
@@ -2608,11 +2641,114 @@ def _extract_source_paragraph_html(body_html: str) -> str:
 
 
 
-def _sentence_is_formulaic_pt(sentence: str) -> bool:
+_GENERIC_TEMPLATE_MARKERS_EN = [
+    'the science-journalism coverage adds useful context',
+    'good science reporting can identify why a result matters',
+    'that distinction is especially important when a story is later repeated',
+    'what gives the story weight is not just the object itself',
+    'astronomy has accumulated enough cases',
+    'the scientific community evaluates these contributions',
+    'the next step is to see whether',
+    'campaigns with jwst',
+    'the timeline for that kind of confirmation is typically measured in years',
+    'the field builds confidence by accumulating independent observations',
+    'what looks convincing in one dataset can dissolve',
+    'the current standard requires that a result survive this triangulation',
+    'the institutional report frames the development in practical terms',
+    'institutional communications are produced by organizations',
+    'details that complicate the narrative',
+    'technical documentation and peer-reviewed publications',
+    'because this item comes through phys',
+    'because the account originates with nasa news releases',
+    'the new analysis still awaits peer review',
+    'because this is still a preprint',
+    'peer review is not a guarantee of correctness',
+    'preprints that survive that process',
+    'until that stage is complete, the responsible reading',
+    'until peer review and independent follow-up',
+    'both individuals and organizations that work with arxivlabs',
+    'the planet operates as a coupled system',
+    'a measurement that captures one variable at one location',
+    'the broader interest lies in linking the observation',
+    'earth science is unusual in that its most important questions',
+    'results that can be embedded in that record',
+    'the next step is to place the result inside longer time series',
+    'earth system observations gain most of their interpretive power',
+    'model simulations that assimilate the new data',
+    'small discrepancies between independent measurements',
+    'each new dataset that approaches this territory',
+    'the relevance goes beyond one dataset',
+    'the lambda-cdm framework describes the observable universe',
+    'any credible measurement that tightens or loosens the constraints',
+    'programmes such as euclid, desi and the rubin observatory',
+    'a detection without a mechanism is only half',
+    'detecting without a mechanism is only half',
+    'this article has gone through the editorial process',
+    'learn more about arxivlabs',
+    'if the current signal persists through those tests',
+    'arxiv is committed to these values',
+    'org space as science journalism',
+    'compact objects such as neutron stars and black holes are natural laboratories',
+    'the other half comes from showing that the signal',
+    'have an idea for a project that will add value',
+    'the broader interest lies in turning an observational clue',
+]
+
+
+def _sentence_is_formulaic(sentence: str, lang: str = 'pt') -> bool:
     low = normalize_text(sentence)
-    if any(marker in low for marker in _GENERIC_TEMPLATE_MARKERS_PT):
+    markers = _GENERIC_TEMPLATE_MARKERS_PT if lang == 'pt' else _GENERIC_TEMPLATE_MARKERS_EN
+    if any(marker in low for marker in markers):
         return True
-    return _looks_promotional_or_credit_paragraph_pt(sentence)
+    return lang == 'pt' and _looks_promotional_or_credit_paragraph_pt(sentence)
+
+
+def _sentence_is_formulaic_pt(sentence: str) -> bool:
+    return _sentence_is_formulaic(sentence, 'pt')
+
+
+def _near_duplicate_paragraph(text: str, kept: list[str]) -> bool:
+    """Parágrafo quase igual a um já mantido na mesma matéria sai fora.
+
+    Regra do Humberto (13/12/2026): nada de parágrafo duplicado nem
+    roteiro fixo repetido, fica cansativo.
+    """
+    import difflib
+    norm = normalize_text(text)
+    if len(norm) < 60:
+        return False
+    for other in kept:
+        other_norm = normalize_text(other)
+        if norm in other_norm or other_norm in norm:
+            return True
+        if difflib.SequenceMatcher(None, norm, other_norm).ratio() > 0.55:
+            return True
+    return False
+
+
+def strip_formulaic_sentences(body_html: str, lang: str = 'pt') -> str:
+    """Remove frases de molde e parágrafos duplicados, mantendo o fato."""
+    source_html = _extract_source_paragraph_html(body_html)
+    paragraphs: list[str] = []
+    seen: set[str] = set()
+    for raw in re.findall(r'<p\b[^>]*>(.*?)</p>', body_html or '', flags=re.I | re.S):
+        text = collapse_ws(strip_html(raw))
+        if not text or normalize_text(text) in ('fonte', 'source'):
+            continue
+        sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', text) if s.strip()]
+        kept = [s for s in sentences if not _sentence_is_formulaic(s, lang)]
+        paragraph = collapse_ws(' '.join(kept))
+        if len(paragraph) < 45:
+            continue
+        key = normalize_text(paragraph)
+        if key in seen or _near_duplicate_paragraph(paragraph, paragraphs):
+            continue
+        seen.add(key)
+        paragraphs.append(paragraph)
+    parts = [f'<p>{html.escape(p)}</p>' for p in paragraphs]
+    if source_html:
+        parts.append(source_html)
+    return ''.join(parts)
 
 
 def strip_formulaic_sentences_pt(body_html: str) -> str:
@@ -2622,27 +2758,7 @@ def strip_formulaic_sentences_pt(body_html: str) -> str:
     equivalentes, proibida estrutura fixa repetida entre matérias. O que
     sobra é a reportagem em si, em português natural.
     """
-    source_html = _extract_source_paragraph_html(body_html)
-    paragraphs: list[str] = []
-    seen: set[str] = set()
-    for raw in re.findall(r'<p\b[^>]*>(.*?)</p>', body_html or '', flags=re.I | re.S):
-        text = collapse_ws(strip_html(raw))
-        if not text or normalize_text(text) == 'fonte':
-            continue
-        sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', text) if s.strip()]
-        kept = [s for s in sentences if not _sentence_is_formulaic_pt(s)]
-        paragraph = collapse_ws(' '.join(kept))
-        if len(paragraph) < 45:
-            continue
-        key = normalize_text(paragraph)
-        if key in seen:
-            continue
-        seen.add(key)
-        paragraphs.append(paragraph)
-    parts = [f'<p>{html.escape(p)}</p>' for p in paragraphs]
-    if source_html:
-        parts.append(source_html)
-    return ''.join(parts)
+    return strip_formulaic_sentences(body_html, 'pt')
 
 
 def repair_formulaic_pt_post(post: dict) -> bool:
@@ -2669,7 +2785,11 @@ def repair_formulaic_pt_post(post: dict) -> bool:
     if summary_fixed:
         post['sub'] = post.get('sub_pt') or post.get('sub')
         post['excerpt'] = post.get('excerpt_pt') or post.get('excerpt')
-    changed = after != before or highlights != (post.get('highlights_pt') or []) or summary_fixed
+    before_en = post.get('body_en') or ''
+    after_en = strip_formulaic_sentences(before_en, 'en') if before_en else ''
+    if after_en and after_en != before_en:
+        post['body_en'] = after_en
+    changed = after != before or highlights != (post.get('highlights_pt') or []) or summary_fixed or after_en != before_en
     if not changed:
         return False
     # Matéria que ficaria vazia mantém o resumo como corpo mínimo.
@@ -5128,7 +5248,70 @@ def summary_index_posts(posts: list[dict]) -> list[dict]:
     return slim
 
 
+
+_IMAGE_URL_STATUS_CACHE: dict[str, bool] = {}
+
+
+def _image_url_broken(url: str) -> bool:
+    """True só com 404/410 confirmado. Timeout ou bloqueio não condena a
+    imagem, para não trocar foto boa por falha temporária de rede.
+    Regra do Humberto (13/12/2026): nunca placeholder quebrado no site.
+    """
+    url = (url or '').strip()
+    if not url:
+        return True
+    if url.startswith('/'):
+        return not (ROOT / url.lstrip('/')).exists()
+    if url in _IMAGE_URL_STATUS_CACHE:
+        return _IMAGE_URL_STATUS_CACHE[url]
+    broken = False
+    for method in ('HEAD', 'GET'):
+        req = urllib.request.Request(url, method=method, headers={
+            'User-Agent': 'Mozilla/5.0 (CosmosWeek image check)',
+            **({'Range': 'bytes=0-1023'} if method == 'GET' else {}),
+        })
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                broken = resp.status in (404, 410)
+                break
+        except urllib.error.HTTPError as exc:
+            if exc.code in (404, 410):
+                broken = True
+                break
+            if exc.code in (403, 405) and method == 'HEAD':
+                continue
+            break
+        except Exception:
+            break
+    _IMAGE_URL_STATUS_CACHE[url] = broken
+    return broken
+
+
+def repair_broken_images(post: dict) -> bool:
+    """Troca imagem principal quebrada pelo fallback da categoria e tira
+    imagem inline quebrada da galeria. Retorna True se mudou."""
+    changed = False
+    img = post.get('img') or ''
+    if _image_url_broken(img):
+        fallbacks = CATEGORY_IMAGE_FALLBACKS.get(post.get('cat') or '', ['pillars'])
+        for key in fallbacks + ['pillars', 'hubbledeep']:
+            candidate = IMG.get(key) or ''
+            if candidate and candidate != img and not _image_url_broken(candidate):
+                post['img'] = candidate
+                changed = True
+                break
+    inline = post.get('inline_images') or []
+    kept = [im for im in inline if isinstance(im, dict) and not _image_url_broken(im.get('src') or '')]
+    if len(kept) != len(inline):
+        post['inline_images'] = kept
+        changed = True
+    return changed
+
+
 def save_posts(posts: list[dict]) -> None:
+    fixed_images = sum(1 for p in posts if isinstance(p, dict) and repair_broken_images(p))
+    if fixed_images:
+        print(f'Imagens: {fixed_images} matérias com imagem quebrada corrigidas.')
     # Atualiza mídia de posts preservados antes de serializar qualquer artefato.
     enrich_posts_media(posts)
     # Sanitiza campos textuais e mídia antes de serializar qualquer artefato.
@@ -5151,12 +5334,22 @@ def save_posts(posts: list[dict]) -> None:
     )
 
     archive_posts = merge_archive_posts(posts_sorted)
+    # Reparo vale para o acervo inteiro, não só a edição do dia: molde,
+    # parágrafo duplicado e imagem quebrada não voltam pelo arquivo.
+    repaired_slugs = set()
+    for post in archive_posts:
+        changed = repair_formulaic_pt_post(post)
+        changed = repair_broken_images(post) or changed
+        if changed and post.get('slug'):
+            repaired_slugs.add(post['slug'])
+    if repaired_slugs:
+        print(f'Acervo: {len(repaired_slugs)} matérias reparadas (molde, duplicado ou imagem).')
     save_archive_posts(archive_posts)
 
     build_feed(output_posts)
     build_sitemap(output_posts, serializable_posts(archive_posts))
     build_robots()
-    build_preview_pages(archive_posts, rebuild_slugs=load_run_new_slugs_marker())
+    build_preview_pages(archive_posts, rebuild_slugs=(load_run_new_slugs_marker() or set()) | repaired_slugs)
     prune_article_dirs(archive_posts)
 
 
