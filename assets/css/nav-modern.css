@@ -527,3 +527,75 @@ body:not(.modern-editorial) .body blockquote {
   border-left-color: rgba(94, 234, 212, .5);
   color: #c6d2e3;
 }
+
+/* Contraste forte nos cards e superfícies das páginas de notícia
+   (correção de 13/12/2026: título de "Leitura relacionada" estava
+   quase invisível, texto claro sobre card branco). Superfície escura
+   com texto claro, ou superfície clara com texto escuro, nunca os dois
+   claros. Vale também sobre o tema claro injetado pelo article-layout.js. */
+body:not(.modern-editorial) .related-item,
+html.cw-story-reflow .related-item {
+  background: #0c1c30 !important;
+  border-color: rgba(148, 184, 220, .28) !important;
+  color: #e9eff8 !important;
+}
+body:not(.modern-editorial) .related-item:hover,
+html.cw-story-reflow .related-item:hover {
+  border-color: rgba(94, 234, 212, .55) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .4) !important;
+}
+body:not(.modern-editorial) .related-title,
+html.cw-story-reflow .related-title {
+  color: #f2f6fc !important;
+}
+body:not(.modern-editorial) .related-kicker,
+html.cw-story-reflow .related-kicker {
+  color: #5eead4 !important;
+}
+body:not(.modern-editorial) .related-meta,
+html.cw-story-reflow .related-meta {
+  color: #b7c6da !important;
+}
+body:not(.modern-editorial) .story-tool-btn,
+body:not(.modern-editorial) .story-link-btn,
+body:not(.modern-editorial) .btn,
+body:not(.modern-editorial) .pill-link,
+body:not(.modern-editorial) .skip-link {
+  background: #0c1c30 !important;
+  color: #e9eff8 !important;
+  border-color: rgba(148, 184, 220, .32) !important;
+}
+body:not(.modern-editorial) .story-tool-btn.primary,
+body:not(.modern-editorial) .story-link-btn.primary,
+body:not(.modern-editorial) .btn.primary {
+  background: #0f766e !important;
+  color: #ffffff !important;
+  border-color: #0f766e !important;
+}
+body:not(.modern-editorial) .meta-chip {
+  background: #0c1c30 !important;
+  border-color: rgba(148, 184, 220, .24) !important;
+}
+body:not(.modern-editorial) .meta-chip span {
+  color: #a3b4ca !important;
+}
+body:not(.modern-editorial) .meta-chip strong {
+  color: #f2f6fc !important;
+}
+body:not(.modern-editorial) .editorial-strap {
+  background: rgba(94, 234, 212, .1) !important;
+  border-color: rgba(94, 234, 212, .35) !important;
+  color: #c9f7ee !important;
+}
+body:not(.modern-editorial) .editorial-strap strong {
+  color: #5eead4 !important;
+}
+body:not(.modern-editorial) .book-context-btn {
+  background: #2a1c12 !important;
+  color: #f5d9bd !important;
+  border-color: #8a5a3b !important;
+}
+body:not(.modern-editorial) .hero,
+body:not(.modern-editorial) .preview-inline-figure img {
+  background: #0c1c30 !important;
+}
