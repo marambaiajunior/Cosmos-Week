@@ -54,6 +54,9 @@ SITE_DESCRIPTION_PT = 'Portal de jornalismo científico com foco em astronomia, 
 SITE_DESCRIPTION_EN = 'Science journalism portal focused on astronomy, astrophysics, cosmology and frontier research.'
 
 GA_MEASUREMENT_ID = os.getenv('COSMOS_GA_MEASUREMENT_ID', 'G-MX20J1ZG06').strip()
+# Mesmo publisher já usado na home e nas páginas institucionais.
+# Só o script de carregamento: nenhum bloco de anúncio é ativado aqui.
+ADSENSE_PUBLISHER_ID = 'ca-pub-7289727408346815'
 STATIC_ARTICLE_TEMPLATE_VERSION = 'inline-media-v3-2026-04-29'
 
 def analytics_head_snippet() -> str:
@@ -68,6 +71,19 @@ def analytics_head_snippet() -> str:
     ga_id = html.escape(GA_MEASUREMENT_ID, quote=True)
     return f'  <script src="/assets/js/cw-analytics.js" data-ga-id="{ga_id}"></script>\n'
 
+def adsense_head_snippet() -> str:
+    """Return the AdSense loader already used on the home page.
+
+    Identical publisher and async/crossorigin format as index.html, so
+    article pages carry the same script as the home and institutional
+    pages. This only loads the library; it does not enable ad units
+    or Auto Ads.
+    """
+    return (
+        '  <script async="" crossorigin="anonymous" '
+        f'src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={ADSENSE_PUBLISHER_ID}"></script>\n'
+    )
+
 def static_article_needs_rebuild(path: Path) -> bool:
     if not path.exists():
         return True
@@ -78,6 +94,7 @@ def static_article_needs_rebuild(path: Path) -> bool:
     return (
         '/assets/js/cw-analytics.js' not in text
         or 'googletagmanager.com/gtag/js?id=' in text
+        or ADSENSE_PUBLISHER_ID not in text
         or STATIC_ARTICLE_TEMPLATE_VERSION not in text
     )
 
@@ -4643,6 +4660,7 @@ def render_static_article_page(post: dict, lang: str = 'pt') -> str:
 <html lang="{labels['html_lang']}">
 <head>
 {analytics_head_snippet()}  <meta charset="utf-8">
+{adsense_head_snippet().rstrip()}
   <meta name="cw-template-version" content="{html_escape_attr(STATIC_ARTICLE_TEMPLATE_VERSION)}">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d3a75">
