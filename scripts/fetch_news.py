@@ -5129,6 +5129,11 @@ def build_sitemap(posts: list[dict], archive_posts: Optional[list[dict]] = None)
         (urllib.parse.urljoin(SITE_URL, 'en/privacy/'), today),
         (urllib.parse.urljoin(SITE_URL, 'termos-de-uso.html'), today),
         (urllib.parse.urljoin(SITE_URL, 'en/terms/'), today),
+        # Páginas do livro: lastmod real da última revisão editorial.
+        # Sem estas linhas, a coleta diária sobrescrevia o sitemap sem o
+        # livro e o validate_vortice barrava a publicação do site.
+        (urllib.parse.urljoin(SITE_URL, 'livro/vortice-maligno/'), '2026-08-27'),
+        (urllib.parse.urljoin(SITE_URL, 'livro/vortice-maligno/checklist/'), '2026-08-27'),
     ]
     dynamic_urls = []
     for post in posts:
