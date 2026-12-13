@@ -2586,6 +2586,10 @@ function renderVisualStrip(layout = currentFrontLayout()) {
 
   function handleInternalArticleClick(event) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    // Em telas de toque, deixa o link real navegar: a leitura integrada
+    // interceptava o toque e, se algo falhasse no caminho, o card não
+    // abria a matéria (relato do Humberto em 13/12/2026 no iPhone).
+    if (window.matchMedia?.('(pointer: coarse)').matches) return;
     const anchor = event.target.closest?.('a[href]');
     if (!anchor || anchor.hasAttribute('download') || anchor.target) return;
     const route = articleRouteFromUrl(anchor.href);
