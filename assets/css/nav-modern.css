@@ -599,3 +599,276 @@ body:not(.modern-editorial) .hero,
 body:not(.modern-editorial) .preview-inline-figure img {
   background: #0c1c30 !important;
 }
+
+/* Correção mobile de 13/12/2026 (prints do Humberto no iPhone):
+   cabeçalho compacto, PT/EN lado a lado, busca em largura total com o
+   botão dentro, categorias em fileira rolável sem vazar, título que
+   cabe na tela, skip link só no foco de teclado e cards clicáveis em
+   toda a área. Esta camada é a última a carregar, então as regras
+   abaixo vencem main.css e modern.css e sobrevivem à coleta diária. */
+
+html,
+body {
+  overflow-x: clip;
+}
+
+img,
+video,
+iframe {
+  max-width: 100%;
+}
+
+/* Skip link: escondido até receber foco de teclado */
+.skip-link {
+  position: fixed;
+  top: -120px;
+  left: 16px;
+  z-index: 10000;
+  padding: 10px 14px;
+  color: var(--cw-teal-ink);
+  background: var(--accent);
+  border-radius: 8px;
+  font: 600 13px/1.2 system-ui, sans-serif;
+  text-decoration: none;
+  transition: top .16s ease;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  top: 12px;
+}
+
+/* Rótulos só para leitor de tela nunca aparecem na tela */
+.sr-only,
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* Título grande sempre cabe na largura */
+h1,
+.headline-xl {
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+/* Cards são links de verdade: toque em qualquer parte abre a matéria,
+   sem camada interna interceptando o clique */
+a.hero-primary,
+a.visual-card,
+a.story-card,
+a.compact-item,
+a.hero-side-card {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: rgba(94, 234, 212, .25);
+}
+
+a.hero-primary *,
+a.visual-card *,
+a.story-card *,
+a.compact-item *,
+a.hero-side-card * {
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .topbar,
+  .ticker {
+    display: none;
+  }
+
+  /* Cabeçalho compacto: logo, PT/EN e hambúrguer na mesma linha,
+     busca em largura total na linha de baixo */
+  .header-inner {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "logo tools toggle";
+    align-items: center;
+    gap: 8px;
+    height: auto;
+    min-height: 0;
+    padding: 10px 14px 56px;
+  }
+
+  .logo {
+    grid-area: logo;
+    min-width: 0;
+  }
+
+  .logo-title {
+    font-size: clamp(19px, 5.6vw, 22px);
+    white-space: nowrap;
+  }
+
+  .logo-sub {
+    display: none;
+  }
+
+  .header-tools {
+    grid-area: tools;
+    position: static;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .header-tools .social-icon-link,
+  .header-tools .ghost-btn,
+  .header-tools .primary-btn {
+    display: none !important;
+  }
+
+  /* PT/EN lado a lado, alinhados com logo e hambúrguer */
+  .lang-switch {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+  }
+
+  .lang-switch a {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+    place-items: center;
+    font-size: 11px;
+  }
+
+  .mobile-nav-toggle {
+    grid-area: toggle;
+    display: grid;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  /* Busca em largura total, botão dentro da caixa */
+  html[lang] .header-tools .searchbox,
+  .header-tools .searchbox {
+    position: absolute;
+    right: 14px;
+    bottom: 8px;
+    left: 14px;
+    width: auto;
+    max-width: none;
+    flex: none;
+  }
+
+  .searchbox input {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 46px 0 14px;
+    font-size: 16px;
+    box-sizing: border-box;
+  }
+
+  .searchbox button {
+    position: absolute;
+    top: 50%;
+    right: 4px;
+    display: grid;
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    min-height: 34px;
+    place-items: center;
+    color: var(--cw-teal-ink);
+    background: var(--accent);
+    border: 0;
+    border-radius: 999px;
+    transform: translateY(-50%);
+  }
+
+  .searchbox button svg {
+    position: static;
+    color: var(--cw-teal-ink);
+    width: 17px;
+    height: 17px;
+    pointer-events: none;
+  }
+
+  /* Categorias em fileira rolável, sem vazar da tela */
+  .catbar {
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  .catbar-inner {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    max-width: 100%;
+    min-height: 0;
+    padding: 7px 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    box-sizing: border-box;
+  }
+
+  .catbar-inner::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cat-pill {
+    flex: 0 0 auto;
+    min-height: 36px;
+    height: 36px;
+    padding: 0 14px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  /* Conteúdo e títulos dentro da largura */
+  main.wrap {
+    max-width: 100%;
+    padding-inline: 16px;
+    box-sizing: border-box;
+  }
+
+  .section-title {
+    font-size: clamp(1.45rem, 6.4vw, 1.8rem);
+  }
+
+  .hero-primary .headline-xl,
+  .article-cover .headline-xl {
+    font-size: clamp(1.9rem, 8.6vw, 2.6rem);
+  }
+
+  /* Página de notícia */
+  body:not(.modern-editorial) .wrap {
+    max-width: 100%;
+    padding-inline: 16px;
+    box-sizing: border-box;
+  }
+
+  body:not(.modern-editorial) h1 {
+    font-size: clamp(1.7rem, 7.4vw, 2.3rem);
+    line-height: 1.14;
+  }
+
+  body:not(.modern-editorial) .top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+}
