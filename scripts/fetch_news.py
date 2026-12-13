@@ -2762,7 +2762,13 @@ def review_portuguese_content(title_pt: str, summary_pt: str, facts_pt: list[str
         '7. No campo "body": texto corrido em português natural, SEM HTML, com 5 a 8 parágrafos completos separados por "\\n\\n".\n'
         '8. Cada parágrafo deve ter entre 60 e 400 palavras e terminar com ponto final.\n'
         '9. Mantenha "facts" curtos, claros, objetivos e com frase completa.\n'
-        '10. Responda SOMENTE em JSON válido com as chaves exatas: title, summary, facts, body.\n\n'
+        '10. Responda SOMENTE em JSON válido com as chaves exatas: title, summary, facts, body.\n'
+        '11. PORTUGUÊS NATURAL DO BRASIL: reescreva como um jornalista brasileiro escreveria, '
+        'nunca tradução direta palavra por palavra do inglês. Desfaça calques, ordem de frase '
+        'inglesa e expressões literais; prefira frases claras, verbos diretos e o vocabulário '
+        'usual no Brasil, mantendo precisão científica.\n'
+        '12. Título e resumo também seguem a regra 11: manchete natural em PT-BR, sem estrutura '
+        'de manchete inglesa traduzida ao pé da letra.\n\n'
         + json.dumps(payload, ensure_ascii=False)
     )
     reviewed = call_gemini_json('pt_review_bundle', prompt)
@@ -3455,6 +3461,48 @@ def reading_time(text: str, lang: str = 'pt') -> str:
     return f'{minutes} min de leitura' if lang == 'pt' else f'{minutes} min read'
 
 
+
+# Regra editorial (Humberto, 12/12/2026): tradução para o português tem que
+# soar natural, como se escreve no Brasil, nunca tradução direta palavra por
+# palavra do inglês. A revisão por modelo recebe essa instrução explícita e o
+# pós-processamento abaixo corrige calques frequentes do tradutor automático.
+_PT_CALQUES = [
+    (r'\bno final do dia\b', 'no fim das contas'),
+    (r'\bfaz sentido\b', 'faz sentido'),
+    (r'\bendereçar (o|a|os|as|um|uma) (problema|questão|tema)\b', r'tratar de \1 \2'),
+    (r'\bdevido ao fato de que\b', 'porque'),
+    (r'\bno que diz respeito a\b', 'sobre'),
+    (r'\bcom o objetivo de\b', 'para'),
+    (r'\bde forma a\b', 'para'),
+    (r'\bpor parte de\b', 'de'),
+    (r'\bno âmbito de\b', 'em'),
+    (r'\bcolocar em prática\b', 'pôr em prática'),
+    (r'\blevar a cabo\b', 'realizar'),
+    (r'\bter lugar\b', 'acontecer'),
+    (r'\bassistir a\b', 'assistir'),
+    (r'\bchecar\b', 'conferir'),
+    (r'\bdeletar\b', 'apagar'),
+    (r'\bprintar\b', 'imprimir'),
+    (r'\bum total de\b', 'ao todo'),
+    (r'\bcerca de aproximadamente\b', 'cerca de'),
+    (r'\bprimeiramente\b', 'primeiro'),
+    (r'\bpor último mas não menos importante\b', 'por fim'),
+]
+
+
+def naturalize_pt(text: str) -> str:
+    """Pós-processamento de naturalidade do PT-BR: remove travessões e
+    calques comuns de tradução literal do inglês."""
+    if not text:
+        return text
+    out = text.replace(' — ', ', ').replace('—', ', ')
+    for pattern, repl in _PT_CALQUES:
+        out = re.sub(pattern, repl, out, flags=re.I)
+    out = re.sub(r'\s+,', ',', out)
+    out = re.sub(r',\s*,', ',', out)
+    return collapse_ws(out) if '<' not in out else out
+
+
 def translate_text(text: str, target_lang: str) -> str:
     text = collapse_ws(text)
     if not text:
@@ -3473,9 +3521,13 @@ def translate_text(text: str, target_lang: str) -> str:
             data = json.loads(raw.decode('utf-8', errors='ignore'))
             translated = ''.join(part[0] for part in (data[0] or []) if part and part[0]).strip()
             if translated and translated != text:
+                if target_lang == 'pt':
+                    translated = naturalize_pt(translated)
                 TRANSLATION_CACHE[cache_key] = translated
                 return translated
             if translated and target_lang == 'pt' and not is_probably_english(translated):
+                if target_lang == 'pt':
+                    translated = naturalize_pt(translated)
                 TRANSLATION_CACHE[cache_key] = translated
                 return translated
         except Exception:
