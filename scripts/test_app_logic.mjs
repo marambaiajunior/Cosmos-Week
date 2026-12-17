@@ -174,4 +174,35 @@ await check('malformed compact archives fail visibly and remain retryable', asyn
   }
 });
 
+await check('lead story rotates every 3 hours across coverage areas', () => {
+  const env = runtime();
+  const areas = ['Astrofísica', 'Física', 'Astronomia', 'Química', 'Biologia', 'Cosmologia', 'Exoplanetas', 'Ciências da Terra'];
+  const posts = areas.flatMap((cat, areaIndex) => [0, 1].map(n => ({
+    slug: `${areaIndex}-${n}`, cat,
+    publishedIso: new Date(Date.UTC(2026, 11, 17 - n, 12)).toISOString(),
+    score: 50,
+  })));
+  env.context.posts = posts;
+  const picked = JSON.parse(env.run('JSON.stringify(Array.from({length: 16}, (_, w) => pickLeadPost(posts, w).slug))'));
+  // One full cycle visits every area once, newest story of each area first.
+  assert.deepEqual(picked.slice(0, 8), areas.map((_, i) => `${i}-0`));
+  // The next cycle advances to the second story of each area.
+  assert.deepEqual(picked.slice(8), areas.map((_, i) => `${i}-1`));
+  // The window only changes on 3-hour boundaries.
+  const start = Date.UTC(2026, 11, 17, 15, 0, 0);
+  assert.equal(env.run(`leadRotationWindow(${start})`), env.run(`leadRotationWindow(${start + 3 * 3600000 - 1})`));
+  assert.equal(env.run(`leadRotationWindow(${start + 3 * 3600000})`), env.run(`leadRotationWindow(${start})`) + 1);
+});
+
+await check('lead rotation skips areas without stories in the edition', () => {
+  const env = runtime();
+  env.context.posts = [
+    { slug: 'bio', cat: 'Biologia', publishedIso: '2026-12-17T12:00:00Z', score: 50 },
+    { slug: 'astro', cat: 'Astrofísica', publishedIso: '2026-12-17T12:00:00Z', score: 50 },
+  ];
+  // Window 1 targets Física, which is absent, so it falls forward to Biologia.
+  assert.equal(env.run('pickLeadPost(posts, 1).slug'), 'bio');
+  assert.equal(env.run('pickLeadPost([], 1)'), null);
+});
+
 console.log(`Application logic: ${passed} regression cases passed.`);
