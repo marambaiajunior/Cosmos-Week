@@ -989,6 +989,46 @@ const FULL_ARCHIVE_FEED = '/assets/data/archive-compact.json';
     return featured.slice(0, 5);
   }
 
+  // Notícia principal girando a cada 3 horas entre as áreas de cobertura.
+  // A janela é determinística (mesma matéria para todo visitante na mesma
+  // janela de 3h) e usa só matérias já publicadas, sem depender de coleta nova.
+  const LEAD_ROTATION_MS = 3 * 60 * 60 * 1000;
+  const LEAD_ROTATION_AREAS = [
+    'Astrofísica', 'Física', 'Astronomia', 'Química',
+    'Biologia', 'Cosmologia', 'Exoplanetas', 'Ciências da Terra'
+  ];
+  let leadRotationTimer = null;
+
+  function leadRotationWindow(now = Date.now()) {
+    return Math.floor(now / LEAD_ROTATION_MS);
+  }
+
+  function pickLeadPost(regular, windowIndex = leadRotationWindow()) {
+    const areas = LEAD_ROTATION_AREAS;
+    for (let offset = 0; offset < areas.length; offset += 1) {
+      const area = areas[((windowIndex + offset) % areas.length + areas.length) % areas.length];
+      const candidates = dedupePostsBySlug(regular.filter(post => String(post?.cat || '').trim() === area))
+        .sort(frontEditorialSort);
+      if (!candidates.length) continue;
+      // A cada volta completa do ciclo de áreas, avança para a próxima
+      // matéria recente daquela área, em vez de repetir sempre a mesma.
+      const cycle = Math.floor(windowIndex / areas.length);
+      const poolSize = Math.min(candidates.length, 4);
+      return candidates[((cycle % poolSize) + poolSize) % poolSize];
+    }
+    return null;
+  }
+
+  function scheduleLeadRotation() {
+    if (leadRotationTimer) clearTimeout(leadRotationTimer);
+    const msUntilNextWindow = LEAD_ROTATION_MS - (Date.now() % LEAD_ROTATION_MS) + 250;
+    leadRotationTimer = setTimeout(() => {
+      frontLayoutCache.clear();
+      if (currentPage === 'home') renderHome();
+      else scheduleLeadRotation();
+    }, msUntilNextWindow);
+  }
+
   function pickRotatedSet(posts, count, bucket, seedOffset = 0) {
     if (!Array.isArray(posts) || !posts.length || count <= 0) return [];
     return dedupePostsBySlug(posts).slice(0, count);
@@ -1047,9 +1087,15 @@ const FULL_ARCHIVE_FEED = '/assets/data/archive-compact.json';
     const regular = frontRegularPostsForCurrentCategory();
     const preprints = filteredPreprints();
     const heroSource = regular.length ? regular : [...preprints].sort((a, b) => postTimestamp(b) - postTimestamp(a));
-    const hero = currentCategory === 'all'
+    let hero = currentCategory === 'all'
       ? buildFeaturedFiveForAll(heroSource)
       : pickRotatedSet(heroSource, 5, 'hero');
+    if (currentCategory === 'all') {
+      const lead = pickLeadPost(heroSource);
+      if (lead) {
+        hero = dedupePostsBySlug([lead, ...hero]).slice(0, 5);
+      }
+    }
     const used = new Set(hero.map(post => post.slug));
 
     const essentialSource = [...regular]
@@ -1109,7 +1155,7 @@ const FULL_ARCHIVE_FEED = '/assets/data/archive-compact.json';
   }
 
   function currentFrontLayout() {
-    const key = `${currentCategory}|${heroRotationSeed}|${DB.length}|${DB[0]?.slug || ''}`;
+    const key = `${currentCategory}|${heroRotationSeed}|${leadRotationWindow()}|${DB.length}|${DB[0]?.slug || ''}`;
     if (!frontLayoutCache.has(key)) {
       frontLayoutCache.set(key, buildFrontLayout());
     }
@@ -1344,6 +1390,7 @@ function renderVisualStrip(layout = currentFrontLayout()) {
     renderSourceMix();
     renderTicker(layout);
     syncCategoryButtons();
+    scheduleLeadRotation();
     markNav('home');
     activatePage('home');
     updateMetaHome();
