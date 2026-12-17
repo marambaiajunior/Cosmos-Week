@@ -5343,18 +5343,6 @@ def save_posts(posts: list[dict]) -> None:
     # A lógica de ranking decide *quais* posts entram; a ordem de saída
     # deve ser mais-recente-primeiro para RSS, sitemap e leitores externos.
     posts_sorted = sort_posts_desc(posts)
-    output_posts = serializable_posts(posts_sorted)
-    POSTS_JSON.write_text(json.dumps(output_posts, ensure_ascii=False, indent=2), encoding='utf-8')
-    POSTS_JS.write_text(
-        '// Dados atualizados automaticamente para o Cosmos Week\n\nwindow.postsData = ' +
-        json.dumps(output_posts, ensure_ascii=False, indent=2) + ';\n',
-        encoding='utf-8'
-    )
-    POSTS_INDEX_JSON.parent.mkdir(parents=True, exist_ok=True)
-    POSTS_INDEX_JSON.write_text(
-        json.dumps(summary_index_posts(output_posts), ensure_ascii=False, separators=(',', ':')),
-        encoding='utf-8'
-    )
 
     archive_posts = merge_archive_posts(posts_sorted)
     # Reparo vale para o acervo inteiro, não só a edição do dia: molde,
@@ -5368,6 +5356,52 @@ def save_posts(posts: list[dict]) -> None:
     if repaired_slugs:
         print(f'Acervo: {len(repaired_slugs)} matérias reparadas (molde, duplicado ou imagem).')
     save_archive_posts(archive_posts)
+
+    # Invariante: a edição (posts.json) é subconjunto do acervo
+    # (all_posts.json), porque as páginas estáticas só são geradas para o
+    # acervo. O ranking pode selecionar matéria antiga de score alto que
+    # fica fora do corte das MAX_ARCHIVE_POSTS mais recentes; sem este
+    # filtro ela entrava em posts.json sem página e a validação reprovava
+    # a rodada inteira. Vagas abertas são preenchidas com as matérias
+    # mais recentes do acervo ainda fora da edição.
+    archive_by_slug = {
+        collapse_ws(str(post.get('slug') or '')): post for post in archive_posts
+    }
+    edition_posts = []
+    edition_slugs = set()
+    for post in posts_sorted:
+        slug = collapse_ws(str(post.get('slug') or ''))
+        if slug and slug in archive_by_slug and slug not in edition_slugs:
+            edition_posts.append(archive_by_slug[slug])
+            edition_slugs.add(slug)
+    dropped = len(posts_sorted) - len(edition_posts)
+    if dropped:
+        print(f'Edição: {dropped} matérias fora do acervo de {MAX_ARCHIVE_POSTS} removidas da vitrine.')
+    target = min(len(posts_sorted), MAX_POSTS)
+    for post in archive_posts:
+        if len(edition_posts) >= target:
+            break
+        slug = collapse_ws(str(post.get('slug') or ''))
+        if slug and slug not in edition_slugs:
+            edition_posts.append(post)
+            edition_slugs.add(slug)
+    edition_posts = sort_posts_desc(edition_posts)
+    # Cópias rasas: renumerar a vitrine sem alterar os ids do acervo.
+    edition_posts = [dict(post) for post in edition_posts]
+    for idx, post in enumerate(edition_posts, start=1):
+        post['id'] = idx
+    output_posts = serializable_posts(edition_posts)
+    POSTS_JSON.write_text(json.dumps(output_posts, ensure_ascii=False, indent=2), encoding='utf-8')
+    POSTS_JS.write_text(
+        '// Dados atualizados automaticamente para o Cosmos Week\n\nwindow.postsData = ' +
+        json.dumps(output_posts, ensure_ascii=False, indent=2) + ';\n',
+        encoding='utf-8'
+    )
+    POSTS_INDEX_JSON.parent.mkdir(parents=True, exist_ok=True)
+    POSTS_INDEX_JSON.write_text(
+        json.dumps(summary_index_posts(output_posts), ensure_ascii=False, separators=(',', ':')),
+        encoding='utf-8'
+    )
 
     build_feed(output_posts)
     build_sitemap(output_posts, serializable_posts(archive_posts))
