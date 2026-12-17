@@ -109,7 +109,7 @@ class PreservationTests(unittest.TestCase):
                 'PREVIEW_DIR': root / 'noticia', 'PREVIEW_EN_DIR': root / 'en/news',
                 'RUN_NEW_SLUGS_JSON': root / '.cosmos-new-slugs.json',
             }
-            with patch.multiple(cw, **replacements), patch.object(cw, 'enrich_posts_media'), patch('urllib.request.urlopen', side_effect=AssertionError('Unexpected network request')) as network:
+            with patch.multiple(cw, **replacements), patch.object(cw, 'enrich_posts_media'), patch.object(cw, 'repair_broken_images', return_value=False), patch('urllib.request.urlopen', side_effect=AssertionError('Unexpected network request')) as network:
                 cw.save_posts([cw.mark_preserve_content(copy.deepcopy(post)) for post in original])
             network.assert_not_called()
             generated = json.loads((root / 'posts.json').read_text(encoding='utf-8'))
