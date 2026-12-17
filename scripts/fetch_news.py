@@ -112,7 +112,7 @@ REQUEST_TIMEOUT = 30
 ARXIV_TIMEOUT = 60              # arXiv API pode ser lenta; timeout separado e maior
 ARXIV_RETRIES = 2               # tentativas extras para feeds arXiv antes de desistir
 PAGE_TIMEOUT = 20
-TRANSLATE_TIMEOUT = 12
+TRANSLATE_TIMEOUT = 8
 TRANSLATE_ENDPOINT = 'https://translate.googleapis.com/translate_a/single'
 MAX_PAGE_FETCHES = 90              # 40 posts × 1 fetch único + 50 de margem para edge cases
 PAGE_TEXT_MAX_PARAGRAPHS = 24
@@ -556,13 +556,10 @@ def source_group_for(source_name: str, source_type: str) -> str:
 
 
 TRANSLATION_CACHE: dict[tuple[str, str], str] = {}
-# Disjuntor da tradução: na rodada 430 (17/12/2026) o endpoint de tradução
-# falhava e cada texto pagava 3 tentativas com espera, estourando o teto
-# de 40 minutos do job. Falhas seguidas desligam a tradução na rodada e o
-# texto original segue para a revisão do Gemini, que reescreve em PT-BR.
-_TRANSLATE_CONSECUTIVE_FAILURES = 0
-_TRANSLATE_DISABLED_THIS_RUN = False
-TRANSLATE_FAILURE_LIMIT = 5
+TRANSLATE_FAILURE_LIMIT = 3
+TRANSLATE_COOLDOWN_SECONDS = 180
+_TRANSLATE_FAILURES = 0
+_TRANSLATE_DISABLED_UNTIL = 0.0
 PAGE_CACHE: dict[str, str] = {}
 IMAGE_CACHE: dict[str, Optional[str]] = {}
 PAGE_FETCHES = 0
@@ -3826,7 +3823,6 @@ def naturalize_pt(text: str) -> str:
 
 
 def translate_text(text: str, target_lang: str) -> str:
-    global _TRANSLATE_CONSECUTIVE_FAILURES, _TRANSLATE_DISABLED_THIS_RUN
     text = collapse_ws(text)
     if not text:
         return ''
@@ -3834,42 +3830,38 @@ def translate_text(text: str, target_lang: str) -> str:
     cached = TRANSLATION_CACHE.get(cache_key)
     if cached is not None:
         return cached
-    if _TRANSLATE_DISABLED_THIS_RUN:
-        TRANSLATION_CACHE[cache_key] = text
+    # Circuit breaker: o endpoint gtx responde 429 para IPs de datacenter
+    # (runner do GitHub Actions). Sem isto, cada texto queimava 3 tentativas
+    # + esperas (~10s) e dezenas de textos estouravam o timeout de 40 min
+    # do job (rodada 430, 17/12/2026). Com o disjuntor aberto, o original
+    # volta na hora e quem traduz de verdade é a revisão Gemini; a cada
+    # TRANSLATE_COOLDOWN_SECONDS uma sonda testa se o endpoint voltou.
+    global _TRANSLATE_FAILURES, _TRANSLATE_DISABLED_UNTIL
+    if _time.monotonic() < _TRANSLATE_DISABLED_UNTIL:
         return text
     params = urllib.parse.urlencode({
         'client': 'gtx', 'sl': 'auto', 'tl': target_lang, 'dt': 't', 'q': text,
     })
     url = f'{TRANSLATE_ENDPOINT}?{params}'
-    for attempt in range(2):
-        try:
-            raw = fetch(url, timeout=TRANSLATE_TIMEOUT)
-            data = json.loads(raw.decode('utf-8', errors='ignore'))
-            translated = ''.join(part[0] for part in (data[0] or []) if part and part[0]).strip()
-            if translated and translated != text:
-                if target_lang == 'pt':
-                    translated = naturalize_pt(translated)
-                _TRANSLATE_CONSECUTIVE_FAILURES = 0
-                TRANSLATION_CACHE[cache_key] = translated
-                return translated
-            if translated and target_lang == 'pt' and not is_probably_english(translated):
-                if target_lang == 'pt':
-                    translated = naturalize_pt(translated)
-                _TRANSLATE_CONSECUTIVE_FAILURES = 0
-                TRANSLATION_CACHE[cache_key] = translated
-                return translated
-        except Exception:
-            pass
-        if attempt < 1:
-            _time.sleep(1)
-    _TRANSLATE_CONSECUTIVE_FAILURES += 1
-    if _TRANSLATE_CONSECUTIVE_FAILURES >= TRANSLATE_FAILURE_LIMIT and not _TRANSLATE_DISABLED_THIS_RUN:
-        _TRANSLATE_DISABLED_THIS_RUN = True
-        print('⚠️  Tradução indisponível nesta rodada após falhas seguidas; '
-              'texto original segue para a revisão do Gemini.')
+    try:
+        raw = fetch(url, timeout=TRANSLATE_TIMEOUT)
+        data = json.loads(raw.decode('utf-8', errors='ignore'))
+        translated = ''.join(part[0] for part in (data[0] or []) if part and part[0]).strip()
+        if translated and (translated != text or (target_lang == 'pt' and not is_probably_english(translated))):
+            if target_lang == 'pt':
+                translated = naturalize_pt(translated)
+            _TRANSLATE_FAILURES = 0
+            TRANSLATION_CACHE[cache_key] = translated
+            return translated
+    except Exception:
+        pass
+    _TRANSLATE_FAILURES += 1
+    if _TRANSLATE_FAILURES >= TRANSLATE_FAILURE_LIMIT:
+        _TRANSLATE_FAILURES = 0
+        _TRANSLATE_DISABLED_UNTIL = _time.monotonic() + TRANSLATE_COOLDOWN_SECONDS
+        print(f'⚠️  Tradução automática indisponível (falhas seguidas); pausando por {TRANSLATE_COOLDOWN_SECONDS}s e mantendo originais. A revisão Gemini segue traduzindo.')
     else:
         print(f'⚠️  Tradução para {target_lang} falhou, mantendo original: {text[:80]}')
-    TRANSLATION_CACHE[cache_key] = text
     return text
 
 
@@ -5312,7 +5304,7 @@ def _image_url_broken(url: str) -> bool:
             **({'Range': 'bytes=0-1023'} if method == 'GET' else {}),
         })
         try:
-            with urllib.request.urlopen(req, timeout=6) as resp:
+            with urllib.request.urlopen(req, timeout=5) as resp:
                 broken = resp.status in (404, 410)
                 break
         except urllib.error.HTTPError as exc:
@@ -5332,7 +5324,7 @@ def _prewarm_image_status(posts: list[dict]) -> None:
     """Confere as URLs de imagem em paralelo antes do reparo sequencial.
 
     Eram cerca de 180 URLs únicas no acervo, uma a uma, cada uma podendo
-    segurar a rodada por até 10 segundos. Com o cache aquecido, o reparo
+    segurar a rodada por até 5 segundos. Com o cache aquecido, o reparo
     em si não espera rede.
     """
     urls = []

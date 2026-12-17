@@ -201,8 +201,7 @@ class TranslateBreakerTests(unittest.TestCase):
     def setUp(self):
         cw.TRANSLATION_CACHE.clear()
         self.settings = patch.multiple(
-            cw, _TRANSLATE_CONSECUTIVE_FAILURES=0,
-            _TRANSLATE_DISABLED_THIS_RUN=False)
+            cw, _TRANSLATE_FAILURES=0, _TRANSLATE_DISABLED_UNTIL=0.0)
         self.settings.start()
         self.addCleanup(self.settings.stop)
         self.addCleanup(cw.TRANSLATION_CACHE.clear)
@@ -212,9 +211,9 @@ class TranslateBreakerTests(unittest.TestCase):
             for number in range(30):
                 text = f'English sentence number {number} about a telescope'
                 self.assertEqual(cw.translate_text(text, 'pt'), text)
-        # 5 textos falhando, 2 tentativas cada; depois o disjuntor abre.
-        self.assertEqual(fetch_mock.call_count, 2 * cw.TRANSLATE_FAILURE_LIMIT)
-        self.assertTrue(cw._TRANSLATE_DISABLED_THIS_RUN)
+        # Uma tentativa por texto até o limite; depois o disjuntor abre.
+        self.assertEqual(fetch_mock.call_count, cw.TRANSLATE_FAILURE_LIMIT)
+        self.assertGreater(cw._TRANSLATE_DISABLED_UNTIL, 0)
 
     def test_page_failure_is_cached_within_run(self):
         cw.PAGE_CACHE.clear()
