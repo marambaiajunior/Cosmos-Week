@@ -112,7 +112,7 @@ REQUEST_TIMEOUT = 30
 ARXIV_TIMEOUT = 60              # arXiv API pode ser lenta; timeout separado e maior
 ARXIV_RETRIES = 2               # tentativas extras para feeds arXiv antes de desistir
 PAGE_TIMEOUT = 20
-TRANSLATE_TIMEOUT = 22
+TRANSLATE_TIMEOUT = 12
 TRANSLATE_ENDPOINT = 'https://translate.googleapis.com/translate_a/single'
 MAX_PAGE_FETCHES = 90              # 40 posts × 1 fetch único + 50 de margem para edge cases
 PAGE_TEXT_MAX_PARAGRAPHS = 24
@@ -556,6 +556,13 @@ def source_group_for(source_name: str, source_type: str) -> str:
 
 
 TRANSLATION_CACHE: dict[tuple[str, str], str] = {}
+# Disjuntor da tradução: na rodada 430 (17/12/2026) o endpoint de tradução
+# falhava e cada texto pagava 3 tentativas com espera, estourando o teto
+# de 40 minutos do job. Falhas seguidas desligam a tradução na rodada e o
+# texto original segue para a revisão do Gemini, que reescreve em PT-BR.
+_TRANSLATE_CONSECUTIVE_FAILURES = 0
+_TRANSLATE_DISABLED_THIS_RUN = False
+TRANSLATE_FAILURE_LIMIT = 5
 PAGE_CACHE: dict[str, str] = {}
 IMAGE_CACHE: dict[str, Optional[str]] = {}
 PAGE_FETCHES = 0
@@ -1095,12 +1102,11 @@ def fetch_page_html(url: str) -> str:
         with urllib.request.urlopen(req, timeout=PAGE_TIMEOUT) as response:
             raw = response.read(1_400_000)
         page = raw.decode('utf-8', errors='ignore')
-    except Exception as exc:
-        # Só armazena '' no cache para erros HTTP definitivos (4xx/5xx).
-        # Timeouts e erros de rede transitórios não são armazenados para
-        # permitir que uma segunda chamada (ex: via cache de vídeo) tente novamente.
-        if isinstance(exc, urllib.error.HTTPError):
-            PAGE_CACHE[url] = ''
+    except Exception:
+        # Falha também entra no cache: dentro da mesma rodada, buscar de novo
+        # a mesma página que acabou de dar timeout só multiplica a espera
+        # (imagens inline, vídeo e áudio tentavam a mesma URL em sequência).
+        PAGE_CACHE[url] = ''
         return ''
     PAGE_CACHE[url] = page
     return page
@@ -3820,6 +3826,7 @@ def naturalize_pt(text: str) -> str:
 
 
 def translate_text(text: str, target_lang: str) -> str:
+    global _TRANSLATE_CONSECUTIVE_FAILURES, _TRANSLATE_DISABLED_THIS_RUN
     text = collapse_ws(text)
     if not text:
         return ''
@@ -3827,11 +3834,14 @@ def translate_text(text: str, target_lang: str) -> str:
     cached = TRANSLATION_CACHE.get(cache_key)
     if cached is not None:
         return cached
+    if _TRANSLATE_DISABLED_THIS_RUN:
+        TRANSLATION_CACHE[cache_key] = text
+        return text
     params = urllib.parse.urlencode({
         'client': 'gtx', 'sl': 'auto', 'tl': target_lang, 'dt': 't', 'q': text,
     })
     url = f'{TRANSLATE_ENDPOINT}?{params}'
-    for attempt in range(3):
+    for attempt in range(2):
         try:
             raw = fetch(url, timeout=TRANSLATE_TIMEOUT)
             data = json.loads(raw.decode('utf-8', errors='ignore'))
@@ -3839,18 +3849,26 @@ def translate_text(text: str, target_lang: str) -> str:
             if translated and translated != text:
                 if target_lang == 'pt':
                     translated = naturalize_pt(translated)
+                _TRANSLATE_CONSECUTIVE_FAILURES = 0
                 TRANSLATION_CACHE[cache_key] = translated
                 return translated
             if translated and target_lang == 'pt' and not is_probably_english(translated):
                 if target_lang == 'pt':
                     translated = naturalize_pt(translated)
+                _TRANSLATE_CONSECUTIVE_FAILURES = 0
                 TRANSLATION_CACHE[cache_key] = translated
                 return translated
         except Exception:
             pass
-        if attempt < 2:
-            _time.sleep(2 * (attempt + 1))
-    print(f'⚠️  Tradução para {target_lang} falhou, mantendo original: {text[:80]}')
+        if attempt < 1:
+            _time.sleep(1)
+    _TRANSLATE_CONSECUTIVE_FAILURES += 1
+    if _TRANSLATE_CONSECUTIVE_FAILURES >= TRANSLATE_FAILURE_LIMIT and not _TRANSLATE_DISABLED_THIS_RUN:
+        _TRANSLATE_DISABLED_THIS_RUN = True
+        print('⚠️  Tradução indisponível nesta rodada após falhas seguidas; '
+              'texto original segue para a revisão do Gemini.')
+    else:
+        print(f'⚠️  Tradução para {target_lang} falhou, mantendo original: {text[:80]}')
     TRANSLATION_CACHE[cache_key] = text
     return text
 
@@ -5294,7 +5312,7 @@ def _image_url_broken(url: str) -> bool:
             **({'Range': 'bytes=0-1023'} if method == 'GET' else {}),
         })
         try:
-            with urllib.request.urlopen(req, timeout=10) as resp:
+            with urllib.request.urlopen(req, timeout=6) as resp:
                 broken = resp.status in (404, 410)
                 break
         except urllib.error.HTTPError as exc:
@@ -5308,6 +5326,33 @@ def _image_url_broken(url: str) -> bool:
             break
     _IMAGE_URL_STATUS_CACHE[url] = broken
     return broken
+
+
+def _prewarm_image_status(posts: list[dict]) -> None:
+    """Confere as URLs de imagem em paralelo antes do reparo sequencial.
+
+    Eram cerca de 180 URLs únicas no acervo, uma a uma, cada uma podendo
+    segurar a rodada por até 10 segundos. Com o cache aquecido, o reparo
+    em si não espera rede.
+    """
+    urls = []
+    for post in posts:
+        if not isinstance(post, dict):
+            continue
+        candidates = [post.get('img') or '']
+        candidates += [
+            im.get('src') or '' for im in (post.get('inline_images') or [])
+            if isinstance(im, dict)
+        ]
+        for url in candidates:
+            url = (url or '').strip()
+            if url.startswith('http') and url not in _IMAGE_URL_STATUS_CACHE and url not in urls:
+                urls.append(url)
+    if not urls:
+        return
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        list(pool.map(_image_url_broken, urls))
 
 
 def repair_broken_images(post: dict) -> bool:
@@ -5332,6 +5377,7 @@ def repair_broken_images(post: dict) -> bool:
 
 
 def save_posts(posts: list[dict]) -> None:
+    _prewarm_image_status(posts)
     fixed_images = sum(1 for p in posts if isinstance(p, dict) and repair_broken_images(p))
     if fixed_images:
         print(f'Imagens: {fixed_images} matérias com imagem quebrada corrigidas.')
@@ -5347,6 +5393,7 @@ def save_posts(posts: list[dict]) -> None:
     archive_posts = merge_archive_posts(posts_sorted)
     # Reparo vale para o acervo inteiro, não só a edição do dia: molde,
     # parágrafo duplicado e imagem quebrada não voltam pelo arquivo.
+    _prewarm_image_status(archive_posts)
     repaired_slugs = set()
     for post in archive_posts:
         changed = repair_formulaic_pt_post(post)
@@ -5411,21 +5458,28 @@ def save_posts(posts: list[dict]) -> None:
 
 
 def load_all_items() -> list[dict]:
-    all_items = []
-    for source in SOURCES:
+    # Fontes em paralelo, resultado na ordem original: sequencial, uma fonte
+    # lenta segurava todas as outras e somava minutos à rodada.
+    def _load(source):
         is_arxiv = 'arxiv.org' in source.url
         timeout  = ARXIV_TIMEOUT if is_arxiv else REQUEST_TIMEOUT
         retries  = ARXIV_RETRIES if is_arxiv else 0
-        try:
-            raw = fetch_with_retry(source.url, timeout=timeout, retries=retries)
-            if source.kind == 'atom':
-                items = parse_atom(raw, source)
-            else:
-                items = parse_rss(raw, source)
-            all_items.extend(items)
-            print(f'OK  {source.name}: {len(items)} itens')
-        except Exception as exc:
-            print(f'ERR {source.name}: {exc}')
+        raw = fetch_with_retry(source.url, timeout=timeout, retries=retries)
+        if source.kind == 'atom':
+            return parse_atom(raw, source)
+        return parse_rss(raw, source)
+
+    from concurrent.futures import ThreadPoolExecutor
+    all_items = []
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futures = [pool.submit(_load, source) for source in SOURCES]
+        for source, future in zip(SOURCES, futures):
+            try:
+                items = future.result()
+                all_items.extend(items)
+                print(f'OK  {source.name}: {len(items)} itens')
+            except Exception as exc:
+                print(f'ERR {source.name}: {exc}')
     return all_items
 
 

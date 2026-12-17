@@ -193,3 +193,33 @@ class PreservationTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TranslateBreakerTests(unittest.TestCase):
+    # Regressão da rodada 430 (17/12/2026): tradução falhando texto a texto,
+    # cada um com tentativas e esperas, estourou o teto de 40 minutos do job.
+    def setUp(self):
+        cw.TRANSLATION_CACHE.clear()
+        self.settings = patch.multiple(
+            cw, _TRANSLATE_CONSECUTIVE_FAILURES=0,
+            _TRANSLATE_DISABLED_THIS_RUN=False)
+        self.settings.start()
+        self.addCleanup(self.settings.stop)
+        self.addCleanup(cw.TRANSLATION_CACHE.clear)
+
+    def test_breaker_stops_calling_failing_translate(self):
+        with patch.object(cw, 'fetch', side_effect=OSError('down')) as fetch_mock, patch.object(cw._time, 'sleep'):
+            for number in range(30):
+                text = f'English sentence number {number} about a telescope'
+                self.assertEqual(cw.translate_text(text, 'pt'), text)
+        # 5 textos falhando, 2 tentativas cada; depois o disjuntor abre.
+        self.assertEqual(fetch_mock.call_count, 2 * cw.TRANSLATE_FAILURE_LIMIT)
+        self.assertTrue(cw._TRANSLATE_DISABLED_THIS_RUN)
+
+    def test_page_failure_is_cached_within_run(self):
+        cw.PAGE_CACHE.clear()
+        self.addCleanup(cw.PAGE_CACHE.clear)
+        with patch('urllib.request.urlopen', side_effect=OSError('timeout')) as request:
+            for _ in range(3):
+                self.assertEqual(cw.fetch_page_html('https://example.invalid/story'), '')
+        self.assertEqual(request.call_count, 1)
