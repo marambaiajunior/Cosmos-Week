@@ -128,6 +128,44 @@ class PreservationTests(unittest.TestCase):
             ElementTree.parse(root / 'feed.xml')
             ElementTree.parse(root / 'sitemap.xml')
 
+    def test_edition_stays_inside_archive_when_ranking_picks_old_post(self):
+        # Regressão da rodada 428 (17/12/2026): o ranking selecionou
+        # matérias antigas de score alto, fora do corte das 100 mais
+        # recentes do acervo. Elas entravam em posts.json sem página
+        # estática e a validação derrubava a coleta inteira.
+        original = json.loads(cw.POSTS_JSON.read_text(encoding='utf-8'))[:2]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            replacements = {
+                'POSTS_JSON': root / 'posts.json', 'POSTS_JS': root / 'posts.js',
+                'POSTS_INDEX_JSON': root / 'assets/data/posts-index.json',
+                'ARCHIVE_POSTS_JSON': root / 'all_posts.json',
+                'FEED_XML': root / 'feed.xml', 'SITEMAP_XML': root / 'sitemap.xml',
+                'ROBOTS_TXT': root / 'robots.txt',
+                'PREVIEW_DIR': root / 'noticia', 'PREVIEW_EN_DIR': root / 'en/news',
+                'RUN_NEW_SLUGS_JSON': root / '.cosmos-new-slugs.json',
+                'MAX_ARCHIVE_POSTS': 2,
+            }
+            archive_seed = [cw.mark_preserve_content(copy.deepcopy(post)) for post in original]
+            (root / 'all_posts.json').write_text(
+                json.dumps(archive_seed, ensure_ascii=False), encoding='utf-8')
+            old_post = cw.mark_preserve_content(copy.deepcopy(original[0]))
+            old_post['slug'] = 'materia-antiga-score-alto'
+            old_post['publishedIso'] = '2026-01-01T00:00:00+00:00'
+            edition = [cw.mark_preserve_content(copy.deepcopy(original[0])), old_post]
+            with patch.multiple(cw, **replacements), patch.object(cw, 'enrich_posts_media'), patch.object(cw, 'repair_broken_images', return_value=False), patch('urllib.request.urlopen', side_effect=AssertionError('Unexpected network request')):
+                cw.save_posts(edition)
+            generated = json.loads((root / 'posts.json').read_text(encoding='utf-8'))
+            archive = json.loads((root / 'all_posts.json').read_text(encoding='utf-8'))
+            archive_slugs = {post['slug'] for post in archive}
+            self.assertNotIn('materia-antiga-score-alto', [p['slug'] for p in generated])
+            self.assertTrue({p['slug'] for p in generated} <= archive_slugs)
+            # Vaga preenchida com a outra matéria do acervo.
+            self.assertEqual(len(generated), 2)
+            for post in generated:
+                self.assertTrue((root / 'noticia' / post['slug'] / 'index.html').is_file())
+                self.assertTrue((root / 'en/news' / post['slug'] / 'index.html').is_file())
+
     def test_feed_outage_preserves_existing_edition(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'posts.json'
