@@ -191,5 +191,20 @@ class PreservationTests(unittest.TestCase):
             self.assertFalse({'body', 'body_pt', 'body_en', 'inline_images'} & card.keys())
 
 
+class TranslateCircuitBreakerTests(unittest.TestCase):
+    def test_repeated_failures_pause_translation_without_sleep(self):
+        # Rodada 430 (17/12/2026): endpoint gtx em 429 + 3 tentativas com
+        # esperas por texto estouraram o timeout de 40 min do job.
+        cw.TRANSLATION_CACHE.clear()
+        with patch.multiple(cw, _TRANSLATE_FAILURES=0, _TRANSLATE_DISABLED_UNTIL=0.0), \
+             patch.object(cw, 'fetch', side_effect=RuntimeError('HTTP 429')) as request, \
+             patch('time.sleep') as sleep, contextlib.redirect_stdout(io.StringIO()):
+            for number in range(30):
+                text = f'Astronomers found a distant galaxy number {number}.'
+                self.assertEqual(cw.translate_text(text, 'pt'), text)
+        self.assertEqual(request.call_count, cw.TRANSLATE_FAILURE_LIMIT)
+        sleep.assert_not_called()
+
+
 if __name__ == '__main__':
     unittest.main()
