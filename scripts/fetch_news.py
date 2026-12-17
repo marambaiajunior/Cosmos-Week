@@ -1099,12 +1099,11 @@ def fetch_page_html(url: str) -> str:
         with urllib.request.urlopen(req, timeout=PAGE_TIMEOUT) as response:
             raw = response.read(1_400_000)
         page = raw.decode('utf-8', errors='ignore')
-    except Exception as exc:
-        # Só armazena '' no cache para erros HTTP definitivos (4xx/5xx).
-        # Timeouts e erros de rede transitórios não são armazenados para
-        # permitir que uma segunda chamada (ex: via cache de vídeo) tente novamente.
-        if isinstance(exc, urllib.error.HTTPError):
-            PAGE_CACHE[url] = ''
+    except Exception:
+        # Falha também entra no cache: dentro da mesma rodada, buscar de novo
+        # a mesma página que acabou de dar timeout só multiplica a espera
+        # (imagens inline, vídeo e áudio tentavam a mesma URL em sequência).
+        PAGE_CACHE[url] = ''
         return ''
     PAGE_CACHE[url] = page
     return page
@@ -5321,6 +5320,33 @@ def _image_url_broken(url: str) -> bool:
     return broken
 
 
+def _prewarm_image_status(posts: list[dict]) -> None:
+    """Confere as URLs de imagem em paralelo antes do reparo sequencial.
+
+    Eram cerca de 180 URLs únicas no acervo, uma a uma, cada uma podendo
+    segurar a rodada por até 5 segundos. Com o cache aquecido, o reparo
+    em si não espera rede.
+    """
+    urls = []
+    for post in posts:
+        if not isinstance(post, dict):
+            continue
+        candidates = [post.get('img') or '']
+        candidates += [
+            im.get('src') or '' for im in (post.get('inline_images') or [])
+            if isinstance(im, dict)
+        ]
+        for url in candidates:
+            url = (url or '').strip()
+            if url.startswith('http') and url not in _IMAGE_URL_STATUS_CACHE and url not in urls:
+                urls.append(url)
+    if not urls:
+        return
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        list(pool.map(_image_url_broken, urls))
+
+
 def repair_broken_images(post: dict) -> bool:
     """Troca imagem principal quebrada pelo fallback da categoria e tira
     imagem inline quebrada da galeria. Retorna True se mudou."""
@@ -5343,6 +5369,7 @@ def repair_broken_images(post: dict) -> bool:
 
 
 def save_posts(posts: list[dict]) -> None:
+    _prewarm_image_status(posts)
     fixed_images = sum(1 for p in posts if isinstance(p, dict) and repair_broken_images(p))
     if fixed_images:
         print(f'Imagens: {fixed_images} matérias com imagem quebrada corrigidas.')
@@ -5358,6 +5385,7 @@ def save_posts(posts: list[dict]) -> None:
     archive_posts = merge_archive_posts(posts_sorted)
     # Reparo vale para o acervo inteiro, não só a edição do dia: molde,
     # parágrafo duplicado e imagem quebrada não voltam pelo arquivo.
+    _prewarm_image_status(archive_posts)
     repaired_slugs = set()
     for post in archive_posts:
         changed = repair_formulaic_pt_post(post)
@@ -5422,21 +5450,28 @@ def save_posts(posts: list[dict]) -> None:
 
 
 def load_all_items() -> list[dict]:
-    all_items = []
-    for source in SOURCES:
+    # Fontes em paralelo, resultado na ordem original: sequencial, uma fonte
+    # lenta segurava todas as outras e somava minutos à rodada.
+    def _load(source):
         is_arxiv = 'arxiv.org' in source.url
         timeout  = ARXIV_TIMEOUT if is_arxiv else REQUEST_TIMEOUT
         retries  = ARXIV_RETRIES if is_arxiv else 0
-        try:
-            raw = fetch_with_retry(source.url, timeout=timeout, retries=retries)
-            if source.kind == 'atom':
-                items = parse_atom(raw, source)
-            else:
-                items = parse_rss(raw, source)
-            all_items.extend(items)
-            print(f'OK  {source.name}: {len(items)} itens')
-        except Exception as exc:
-            print(f'ERR {source.name}: {exc}')
+        raw = fetch_with_retry(source.url, timeout=timeout, retries=retries)
+        if source.kind == 'atom':
+            return parse_atom(raw, source)
+        return parse_rss(raw, source)
+
+    from concurrent.futures import ThreadPoolExecutor
+    all_items = []
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futures = [pool.submit(_load, source) for source in SOURCES]
+        for source, future in zip(SOURCES, futures):
+            try:
+                items = future.result()
+                all_items.extend(items)
+                print(f'OK  {source.name}: {len(items)} itens')
+            except Exception as exc:
+                print(f'ERR {source.name}: {exc}')
     return all_items
 
 

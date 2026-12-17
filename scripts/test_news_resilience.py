@@ -206,5 +206,17 @@ class TranslateCircuitBreakerTests(unittest.TestCase):
         sleep.assert_not_called()
 
 
+class PageFailureCacheTests(unittest.TestCase):
+    def test_page_failure_is_cached_within_run(self):
+        # Sem cache da falha, imagens inline, vídeo e áudio buscavam de novo
+        # a mesma página morta, até 20 segundos por tentativa.
+        cw.PAGE_CACHE.clear()
+        self.addCleanup(cw.PAGE_CACHE.clear)
+        with patch('urllib.request.urlopen', side_effect=OSError('timeout')) as request:
+            for _ in range(3):
+                self.assertEqual(cw.fetch_page_html('https://example.invalid/story'), '')
+        self.assertEqual(request.call_count, 1)
+
+
 if __name__ == '__main__':
     unittest.main()
