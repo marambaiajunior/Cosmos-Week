@@ -5541,7 +5541,7 @@ def build_data_pages(archive_posts: list[dict]) -> None:
 </body>
 </html>
 """
-        out_dir = ROOT / ('en/data' if is_en else 'dados')
+        out_dir = LLMS_TXT.parent / ('en/data' if is_en else 'dados')
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / 'index.html').write_text(page, encoding='utf-8')
 

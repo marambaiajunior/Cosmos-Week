@@ -105,7 +105,7 @@ class PreservationTests(unittest.TestCase):
                 'POSTS_INDEX_JSON': root / 'assets/data/posts-index.json',
                 'ARCHIVE_POSTS_JSON': root / 'all_posts.json',
                 'FEED_XML': root / 'feed.xml', 'SITEMAP_XML': root / 'sitemap.xml',
-                'ROBOTS_TXT': root / 'robots.txt',
+                'ROBOTS_TXT': root / 'robots.txt', 'LLMS_TXT': root / 'llms.txt',
                 'PREVIEW_DIR': root / 'noticia', 'PREVIEW_EN_DIR': root / 'en/news',
                 'RUN_NEW_SLUGS_JSON': root / '.cosmos-new-slugs.json',
             }
@@ -141,7 +141,7 @@ class PreservationTests(unittest.TestCase):
                 'POSTS_INDEX_JSON': root / 'assets/data/posts-index.json',
                 'ARCHIVE_POSTS_JSON': root / 'all_posts.json',
                 'FEED_XML': root / 'feed.xml', 'SITEMAP_XML': root / 'sitemap.xml',
-                'ROBOTS_TXT': root / 'robots.txt',
+                'ROBOTS_TXT': root / 'robots.txt', 'LLMS_TXT': root / 'llms.txt',
                 'PREVIEW_DIR': root / 'noticia', 'PREVIEW_EN_DIR': root / 'en/news',
                 'RUN_NEW_SLUGS_JSON': root / '.cosmos-new-slugs.json',
                 'MAX_ARCHIVE_POSTS': 2,
