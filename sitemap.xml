@@ -13,6 +13,9 @@
     <loc>https://www.cosmosweek.com/contato/</loc>
   </url>
   <url>
+    <loc>https://www.cosmosweek.com/dados/</loc>
+  </url>
+  <url>
     <loc>https://www.cosmosweek.com/en/</loc>
   </url>
   <url>
@@ -26,6 +29,9 @@
   </url>
   <url>
     <loc>https://www.cosmosweek.com/en/contact/</loc>
+  </url>
+  <url>
+    <loc>https://www.cosmosweek.com/en/data/</loc>
   </url>
   <url>
     <loc>https://www.cosmosweek.com/en/media-kit/</loc>
@@ -95,20 +101,12 @@
     <lastmod>2026-12-12</lastmod>
   </url>
   <url>
-    <loc>https://www.cosmosweek.com/en/news/brasil-e-alemanha-alinham-estrategias-para-conectar-ecossistemas-de-inovacao-de-alta-tecnologia/</loc>
-    <lastmod>2026-12-08</lastmod>
-  </url>
-  <url>
     <loc>https://www.cosmosweek.com/en/news/chandra-confirms-record-breaking-black-hole-pair/</loc>
     <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://www.cosmosweek.com/en/news/chinese-probe-collects-sample-from-rocky-asteroid-so-what-s-next/</loc>
     <lastmod>2026-12-12</lastmod>
-  </url>
-  <url>
-    <loc>https://www.cosmosweek.com/en/news/ciencia-no-cinema-exibe-duna-parte-tres/</loc>
-    <lastmod>2026-12-08</lastmod>
   </url>
   <url>
     <loc>https://www.cosmosweek.com/en/news/cineciencia-do-mis-exibe-o-classico-o-monstro-do-artico/</loc>
@@ -155,8 +153,8 @@
     <lastmod>2026-12-10</lastmod>
   </url>
   <url>
-    <loc>https://www.cosmosweek.com/en/news/escola-de-bioanalitica-2027/</loc>
-    <lastmod>2026-12-08</lastmod>
+    <loc>https://www.cosmosweek.com/en/news/exposicao-no-mac-usp-traca-panorama-de-cinco-decadas-de-videoarte/</loc>
+    <lastmod>2026-12-18</lastmod>
   </url>
   <url>
     <loc>https://www.cosmosweek.com/en/news/falling-object-with-air-resistance/</loc>
@@ -205,6 +203,10 @@
   <url>
     <loc>https://www.cosmosweek.com/en/news/hundreds-of-black-holes-are-revealing-secrets-of-the-universe/</loc>
     <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://www.cosmosweek.com/en/news/ictp-saifr-promove-escola-sobre-modelagem-do-sistema-imunologico/</loc>
+    <lastmod>2026-12-18</lastmod>
   </url>
   <url>
     <loc>https://www.cosmosweek.com/en/news/knowledge-gaps-may-jeopardize-nature-conservation/</loc>
@@ -331,6 +333,10 @@
     <lastmod>2026-12-17</lastmod>
   </url>
   <url>
+    <loc>https://www.cosmosweek.com/en/news/pressao-12-por-8-ja-e-hipertensao-conheca-novas-diretrizes/</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
     <loc>https://www.cosmosweek.com/en/news/priming-black-hole-perturbations-for-the-strong-field/</loc>
     <lastmod>2026-12-10</lastmod>
   </url>
@@ -345,6 +351,10 @@
   <url>
     <loc>https://www.cosmosweek.com/en/news/researchers-develop-atmospheric-pressure-process-to-produce-plastic-feedstock-from-sawdust/</loc>
     <lastmod>2026-12-10</lastmod>
+  </url>
+  <url>
+    <loc>https://www.cosmosweek.com/en/news/revista-da-faculdade-de-saude-publica-da-usp-recebe-trabalhos-para-edicao-especial/</loc>
+    <lastmod>2026-12-18</lastmod>
   </url>
   <url>
     <loc>https://www.cosmosweek.com/en/news/roman-s-coronagraphic-instrument-demonstrates-its-starlight-blocking-power/</loc>
@@ -393,10 +403,6 @@
   <url>
     <loc>https://www.cosmosweek.com/en/news/the-hubble-probes-a-dark-nebula-and-finds-freggs/</loc>
     <lastmod>2026-12-17</lastmod>
-  </url>
-  <url>
-    <loc>https://www.cosmosweek.com/en/news/the-orion-nebula-m42-is-a-starry-nursery/</loc>
-    <lastmod>2026-12-08</lastmod>
   </url>
   <url>
     <loc>https://www.cosmosweek.com/en/news/the-star-of-bethlehem-may-not-have-been-a-real-star/</loc>
@@ -545,20 +551,12 @@
     <lastmod>2026-12-12</lastmod>
   </url>
   <url>
-    <loc>https://www.cosmosweek.com/noticia/brasil-e-alemanha-alinham-estrategias-para-conectar-ecossistemas-de-inovacao-de-alta-tecnologia/</loc>
-    <lastmod>2026-12-08</lastmod>
-  </url>
-  <url>
     <loc>https://www.cosmosweek.com/noticia/chandra-confirms-record-breaking-black-hole-pair/</loc>
     <lastmod>2026-12-09</lastmod>
   </url>
   <url>
     <loc>https://www.cosmosweek.com/noticia/chinese-probe-collects-sample-from-rocky-asteroid-so-what-s-next/</loc>
     <lastmod>2026-12-12</lastmod>
-  </url>
-  <url>
-    <loc>https://www.cosmosweek.com/noticia/ciencia-no-cinema-exibe-duna-parte-tres/</loc>
-    <lastmod>2026-12-08</lastmod>
   </url>
   <url>
     <loc>https://www.cosmosweek.com/noticia/cineciencia-do-mis-exibe-o-classico-o-monstro-do-artico/</loc>
@@ -605,8 +603,8 @@
     <lastmod>2026-12-10</lastmod>
   </url>
   <url>
-    <loc>https://www.cosmosweek.com/noticia/escola-de-bioanalitica-2027/</loc>
-    <lastmod>2026-12-08</lastmod>
+    <loc>https://www.cosmosweek.com/noticia/exposicao-no-mac-usp-traca-panorama-de-cinco-decadas-de-videoarte/</loc>
+    <lastmod>2026-12-18</lastmod>
   </url>
   <url>
     <loc>https://www.cosmosweek.com/noticia/falling-object-with-air-resistance/</loc>
@@ -655,6 +653,10 @@
   <url>
     <loc>https://www.cosmosweek.com/noticia/hundreds-of-black-holes-are-revealing-secrets-of-the-universe/</loc>
     <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://www.cosmosweek.com/noticia/ictp-saifr-promove-escola-sobre-modelagem-do-sistema-imunologico/</loc>
+    <lastmod>2026-12-18</lastmod>
   </url>
   <url>
     <loc>https://www.cosmosweek.com/noticia/knowledge-gaps-may-jeopardize-nature-conservation/</loc>
@@ -781,6 +783,10 @@
     <lastmod>2026-12-17</lastmod>
   </url>
   <url>
+    <loc>https://www.cosmosweek.com/noticia/pressao-12-por-8-ja-e-hipertensao-conheca-novas-diretrizes/</loc>
+    <lastmod>2026-12-18</lastmod>
+  </url>
+  <url>
     <loc>https://www.cosmosweek.com/noticia/priming-black-hole-perturbations-for-the-strong-field/</loc>
     <lastmod>2026-12-10</lastmod>
   </url>
@@ -795,6 +801,10 @@
   <url>
     <loc>https://www.cosmosweek.com/noticia/researchers-develop-atmospheric-pressure-process-to-produce-plastic-feedstock-from-sawdust/</loc>
     <lastmod>2026-12-10</lastmod>
+  </url>
+  <url>
+    <loc>https://www.cosmosweek.com/noticia/revista-da-faculdade-de-saude-publica-da-usp-recebe-trabalhos-para-edicao-especial/</loc>
+    <lastmod>2026-12-18</lastmod>
   </url>
   <url>
     <loc>https://www.cosmosweek.com/noticia/roman-s-coronagraphic-instrument-demonstrates-its-starlight-blocking-power/</loc>
@@ -845,10 +855,6 @@
     <lastmod>2026-12-17</lastmod>
   </url>
   <url>
-    <loc>https://www.cosmosweek.com/noticia/the-orion-nebula-m42-is-a-starry-nursery/</loc>
-    <lastmod>2026-12-08</lastmod>
-  </url>
-  <url>
     <loc>https://www.cosmosweek.com/noticia/the-star-of-bethlehem-may-not-have-been-a-real-star/</loc>
     <lastmod>2026-12-17</lastmod>
   </url>
@@ -891,13 +897,5 @@
   </url>
   <url>
     <loc>https://www.cosmosweek.com/termos-de-uso.html</loc>
-  </url>
-  <url>
-    <loc>https://www.cosmosweek.com/dados/</loc>
-    <lastmod>2026-12-17</lastmod>
-  </url>
-  <url>
-    <loc>https://www.cosmosweek.com/en/data/</loc>
-    <lastmod>2026-12-17</lastmod>
   </url>
 </urlset>
