@@ -121,6 +121,11 @@ for (const relativePath of pages) {
     if (html === before) html = html.replace('</body>', '<script defer="" src="/assets/js/nav-modern.js"></script>\n</body>');
   }
 
+  /* Um único H1 por página: os títulos institucionais das seções ocultas
+     do shell viram H2, o H1 é o título da página. */
+  html = html.replace(/<h1 class="headline-xl"/g, '<h2 class="headline-xl"');
+  html = html.replace(/(<h2 class="headline-xl"[^>]*>[^<]*)<\/h1>/g, '$1</h2>');
+
   html = html.replace('<div class="toast" id="toast"></div>', '<div aria-live="polite" class="toast" id="toast" role="status"></div>');
   html = html.replace(/\s*·\s*<a href="\/guias\/">Guias<\/a><\/footer>/, '</footer>');
 

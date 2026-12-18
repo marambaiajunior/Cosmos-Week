@@ -42,6 +42,7 @@ POSTS_INDEX_JSON = ROOT / 'assets' / 'data' / 'posts-index.json'
 FEED_XML = ROOT / 'feed.xml'
 SITEMAP_XML = ROOT / 'sitemap.xml'
 ROBOTS_TXT = ROOT / 'robots.txt'
+LLMS_TXT = ROOT / 'llms.txt'
 ARCHIVE_POSTS_JSON = ROOT / 'all_posts.json'
 PREVIEW_DIR = ROOT / 'noticia'
 PREVIEW_EN_DIR = ROOT / 'en' / 'news'
@@ -57,7 +58,7 @@ GA_MEASUREMENT_ID = os.getenv('COSMOS_GA_MEASUREMENT_ID', 'G-MX20J1ZG06').strip(
 # Mesmo publisher já usado na home e nas páginas institucionais.
 # Só o script de carregamento: nenhum bloco de anúncio é ativado aqui.
 ADSENSE_PUBLISHER_ID = 'ca-pub-7289727408346815'
-STATIC_ARTICLE_TEMPLATE_VERSION = 'inline-media-v3-2026-04-29'
+STATIC_ARTICLE_TEMPLATE_VERSION = 'ai-visibility-v4-2026-12-17'
 
 def analytics_head_snippet() -> str:
     """Return the single Analytics loader used by every static article page.
@@ -4363,6 +4364,76 @@ def article_primary_alt(post: dict, lang: str = 'pt') -> str:
     return SITE_NAME
 
 
+
+def article_faq(post: dict, lang: str, title: str, description: str,
+                source_name: str, source_url: str) -> list[dict]:
+    """Perguntas frequentes derivadas só dos metadados da própria matéria.
+
+    Nada aqui inventa fato: a resposta principal é o resumo editorial, a
+    fonte é a citada na matéria e o nível de evidência é o rótulo já
+    publicado. Serve para leitura humana e para respostas de IA citarem
+    a página com contexto e atribuição.
+    """
+    is_en = lang == 'en'
+    source_type = sanitize_plain_text(
+        (post.get('sourceTypeLabel_en') if is_en else post.get('sourceTypeLabel_pt'))
+        or post.get('sourceTypeLabel') or '')
+    evidence = sanitize_plain_text(
+        (post.get('evidenceLabel_en') if is_en else post.get('evidenceLabel_pt'))
+        or post.get('evidenceLabel') or '')
+    items = []
+    if description:
+        items.append({
+            'question': (f'What does the story "{title}" report?' if is_en
+                         else f'O que a matéria "{title}" relata?'),
+            'answer': description,
+        })
+    if source_name:
+        answer = (f'The original source cited by Cosmos Week is {source_name}.'
+                  if is_en else
+                  f'A fonte original citada pelo Cosmos Week é {source_name}.')
+        if source_url:
+            answer += f' {source_url}'
+        items.append({
+            'question': ('What is the original source of this story?' if is_en
+                         else 'Qual é a fonte original desta matéria?'),
+            'answer': answer,
+        })
+    if source_type or evidence:
+        bits = [bit for bit in [source_type, evidence] if bit]
+        items.append({
+            'question': ('How should this result be interpreted?' if is_en
+                         else 'Como este resultado deve ser interpretado?'),
+            'answer': (('Cosmos Week labels this coverage as: ' if is_en
+                        else 'O Cosmos Week rotula esta cobertura como: ')
+                       + '; '.join(bits) + '.'),
+        })
+    return items
+
+
+def related_posts_for(post: dict, posts: list[dict], limit: int = 3) -> list[dict]:
+    """Leitura relacionada ranqueada no servidor, para o HTML já sair com
+    links internos sem depender de JavaScript."""
+    slug = collapse_ws(str(post.get('slug') or ''))
+    scored = []
+    for item in posts or []:
+        item_slug = collapse_ws(str(item.get('slug') or ''))
+        if not item_slug or item_slug == slug:
+            continue
+        score = 0
+        if (item.get('cat') or '') == (post.get('cat') or ''):
+            score += 6
+        if (item.get('sourceType') or '') == (post.get('sourceType') or ''):
+            score += 2
+        if (item.get('source') or '') == (post.get('source') or ''):
+            score += 1
+        if item.get('featured'):
+            score += 1
+        scored.append((score, str(item.get('publishedIso') or ''), item))
+    scored.sort(key=lambda entry: (entry[0], entry[1]), reverse=True)
+    return [entry[2] for entry in scored[:limit]]
+
+
 def article_json_ld(
     post: dict,
     lang: str,
@@ -4378,6 +4449,7 @@ def article_json_ld(
     body_text: str,
     source_name: str,
     source_url: str,
+    faq: Optional[list] = None,
 ) -> str:
     lang_code = 'en-US' if lang == 'en' else 'pt-BR'
     breadcrumb_home = 'Home' if lang == 'en' else 'Início'
@@ -4391,7 +4463,20 @@ def article_json_ld(
             'logo': {
                 '@type': 'ImageObject',
                 'url': urllib.parse.urljoin(SITE_URL, 'assets/og-default.jpg')
-            }
+            },
+            'sameAs': [
+                'https://www.instagram.com/cosmos_week/',
+                'https://www.threads.com/@cosmos_week',
+            ],
+        },
+        {
+            '@context': 'https://schema.org',
+            '@type': 'WebSite',
+            '@id': f'{SITE_URL}#website',
+            'name': SITE_NAME,
+            'url': SITE_URL,
+            'inLanguage': ['pt-BR', 'en-US'],
+            'publisher': {'@id': f'{SITE_URL}#organization'},
         },
         {
             '@context': 'https://schema.org',
@@ -4442,14 +4527,28 @@ def article_json_ld(
             'articleBody': body_text[:8000],
         }
     ]
+    if faq:
+        schema_graph.append({
+            '@context': 'https://schema.org',
+            '@type': 'FAQPage',
+            'mainEntity': [
+                {
+                    '@type': 'Question',
+                    'name': item['question'],
+                    'acceptedAnswer': {'@type': 'Answer', 'text': item['answer']},
+                }
+                for item in faq
+            ],
+        })
     if source_url:
-        schema_graph[-1]['isBasedOn'] = source_url
-        schema_graph[-1]['citation'] = [{'@type': 'CreativeWork', 'name': source_name or source_url, 'url': source_url}]
+        article_node = next(node for node in schema_graph if node.get('@type') == 'NewsArticle')
+        article_node['isBasedOn'] = source_url
+        article_node['citation'] = [{'@type': 'CreativeWork', 'name': source_name or source_url, 'url': source_url}]
     return json.dumps(schema_graph, ensure_ascii=False)
 
 
 
-def render_static_article_page(post: dict, lang: str = 'pt') -> str:
+def render_static_article_page(post: dict, lang: str = 'pt', related_posts: Optional[list] = None) -> str:
     is_en = lang == 'en'
     labels = {
         'html_lang': 'en-US' if is_en else 'pt-BR',
@@ -4493,6 +4592,8 @@ def render_static_article_page(post: dict, lang: str = 'pt') -> str:
         'open_source_cta': 'Open source' if is_en else 'Abrir fonte',
         'live_edition_note': 'Dynamic version keeps live navigation and the current homepage context.' if is_en else 'A versão dinâmica mantém navegação viva e o contexto mais recente da homepage.',
         'read_time': 'Read time' if is_en else 'Leitura',
+        'faq': 'Frequently asked questions' if is_en else 'Perguntas frequentes',
+        'data_page': 'Archive data' if is_en else 'Dados do acervo',
     }
 
     slug = collapse_ws(str(post.get('slug') or ''))
@@ -4632,6 +4733,34 @@ def render_static_article_page(post: dict, lang: str = 'pt') -> str:
         f'  <meta property="article:tag" content="{html_escape_attr(tag)}">\n'
         for tag in keywords[:6]
     )
+    faq_items = article_faq(post, 'en' if is_en else 'pt', title_raw, description_raw, source_raw, source_url)
+    faq_html = ''
+    if faq_items:
+        faq_html = ('<section class="faq editorial-panel" aria-label="' + labels['faq'] + '"><h2>'
+                    + labels['faq'] + '</h2>'
+                    + ''.join(
+                        '<details><summary>' + html.escape(item['question']) + '</summary><p>'
+                        + html.escape(item['answer']) + '</p></details>'
+                        for item in faq_items)
+                    + '</section>')
+    related_html = ''
+    if related_posts:
+        related_items = []
+        for item in related_posts:
+            item_slug = collapse_ws(str(item.get('slug') or ''))
+            if not item_slug:
+                continue
+            item_title = collapse_ws(str((item.get('title_en') if is_en else item.get('title_pt')) or item.get('title') or ''))
+            item_meta = ' · '.join(bit for bit in [
+                collapse_ws(str(item.get('cat') or '')),
+                collapse_ws(str((item.get('date_en') if is_en else item.get('date_pt')) or item.get('date') or '')),
+            ] if bit)
+            related_items.append(
+                '<a class="related-item" href="' + html_escape_attr(article_static_url(item_slug, 'en' if is_en else 'pt')) + '">'
+                '<div class="related-title">' + html.escape(item_title) + '</div>'
+                '<div class="related-meta">' + html.escape(item_meta) + '</div></a>')
+        if related_items:
+            related_html = ''.join(related_items)
     json_ld = article_json_ld(
         post,
         'en' if is_en else 'pt',
@@ -4647,6 +4776,7 @@ def render_static_article_page(post: dict, lang: str = 'pt') -> str:
         body_text,
         source_raw,
         source_url,
+        faq_items,
     )
 
     byline_bits = [
@@ -4744,10 +4874,12 @@ def render_static_article_page(post: dict, lang: str = 'pt') -> str:
             <div class="body">{body_html}</div>
             {inline_gallery_html}
             {book_context_html}
+            {faq_html}
             {source_html}
             <div class="footer-links">
               <a class="btn primary" href="{html_escape_attr(labels['home_url'])}">{labels['home']}</a>
               <a class="btn" href="{html_escape_attr(dynamic_url)}">{labels['dynamic']}</a>
+              <a class="btn" href="{html_escape_attr(urllib.parse.urljoin(SITE_URL, 'en/data/' if is_en else 'dados/'))}">{labels['data_page']}</a>
             </div>
             <p class="article-footer-note">{html.escape(labels['live_edition_note'])}</p>
           </div>
@@ -4779,7 +4911,7 @@ def render_static_article_page(post: dict, lang: str = 'pt') -> str:
             </section>
             <section class="editorial-panel">
               <h2>{html.escape(labels['related'])}</h2>
-              <div class="related-list" id="relatedStories"><p class="related-meta">{html.escape(labels['related_empty'])}</p></div>
+              <div class="related-list" id="relatedStories">{related_html or '<p class="related-meta">' + html.escape(labels['related_empty']) + '</p>'}</div>
             </section>
           </aside>
         </div>
@@ -5090,11 +5222,12 @@ def build_preview_pages(posts: list[dict], rebuild_slugs: Optional[set[str]] = N
         if not should_rebuild:
             continue
 
+        related = related_posts_for(post, posts)
         article_dir_pt.mkdir(parents=True, exist_ok=True)
-        page_pt.write_text(render_static_article_page(post, 'pt'), encoding='utf-8')
+        page_pt.write_text(render_static_article_page(post, 'pt', related), encoding='utf-8')
 
         article_dir_en.mkdir(parents=True, exist_ok=True)
-        page_en.write_text(render_static_article_page(post, 'en'), encoding='utf-8')
+        page_en.write_text(render_static_article_page(post, 'en', related), encoding='utf-8')
 
 
 # ── Output generation ─────────────────────────────────────────────────────────
@@ -5162,6 +5295,8 @@ def build_sitemap(posts: list[dict], archive_posts: Optional[list[dict]] = None)
         # livro e o validate_vortice barrava a publicação do site.
         (urllib.parse.urljoin(SITE_URL, 'livro/vortice-maligno/'), '2026-08-27'),
         (urllib.parse.urljoin(SITE_URL, 'livro/vortice-maligno/checklist/'), '2026-08-27'),
+        (urllib.parse.urljoin(SITE_URL, 'dados/'), today),
+        (urllib.parse.urljoin(SITE_URL, 'en/data/'), today),
     ]
     dynamic_urls = []
     for post in posts:
@@ -5194,14 +5329,221 @@ def build_sitemap(posts: list[dict], archive_posts: Optional[list[dict]] = None)
     SITEMAP_XML.write_text(xml, encoding='utf-8')
 
 
+
+AI_CRAWLERS = [
+    'GPTBot', 'OAI-SearchBot', 'ChatGPT-User',
+    'ClaudeBot', 'Claude-Web', 'anthropic-ai',
+    'PerplexityBot', 'Perplexity-User',
+    'Google-Extended', 'Applebot-Extended',
+    'Meta-ExternalAgent', 'FacebookBot',
+    'CCBot', 'cohere-ai', 'DuckAssistBot', 'YouBot',
+    'Amazonbot', 'Bytespider', 'MistralAI-User',
+]
+
+
 def build_robots() -> None:
-    ROBOTS_TXT.write_text(
-        f'User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}sitemap.xml\n',
-        encoding='utf-8'
-    )
+    lines = ['User-agent: *', 'Allow: /', '']
+    for bot in AI_CRAWLERS:
+        lines.extend([f'User-agent: {bot}', 'Allow: /', ''])
+    lines.append(f'Sitemap: {SITE_URL}sitemap.xml')
+    ROBOTS_TXT.write_text(chr(10).join(lines) + chr(10), encoding='utf-8')
+
+
+def build_llms_txt(posts: list[dict]) -> None:
+    """llms.txt: mapa legível por IA do conteúdo público do portal."""
+    lines = [
+        '# Cosmos Week',
+        '',
+        '> ' + SITE_DESCRIPTION_PT,
+        '> ' + SITE_DESCRIPTION_EN,
+        '',
+        'Portal bilíngue de jornalismo científico (português brasileiro e inglês), '
+        'com fonte original citada em cada matéria e nível de evidência rotulado.',
+        '',
+        '## Páginas principais',
+        '',
+        f'- [Início]({SITE_URL})',
+        f'- [Arquivo de notícias]({SITE_URL}arquivo/)',
+        f'- [Dados do acervo]({SITE_URL}dados/)',
+        f'- [Padrões editoriais]({SITE_URL}padroes/)',
+        f'- [Guias de ciência]({SITE_URL}guias/)',
+        f'- [Sobre]({SITE_URL}sobre/)',
+        f'- [English edition]({SITE_URL}en/)',
+        f'- [Archive data]({SITE_URL}en/data/)',
+        '',
+        '## Matérias recentes em português',
+        '',
+    ]
+    for post in sort_posts_desc(posts)[:30]:
+        slug = collapse_ws(str(post.get('slug') or ''))
+        title = collapse_ws(str(post.get('title_pt') or post.get('title') or ''))
+        excerpt = collapse_ws(str(post.get('excerpt_pt') or post.get('sub_pt') or post.get('excerpt') or ''))
+        if slug and title:
+            lines.append(f'- [{title}]({article_static_url(slug, "pt")}): {excerpt}')
+    lines.extend(['', '## Recent stories in English', ''])
+    for post in sort_posts_desc(posts)[:30]:
+        slug = collapse_ws(str(post.get('slug') or ''))
+        title = collapse_ws(str(post.get('title_en') or post.get('title') or ''))
+        excerpt = collapse_ws(str(post.get('excerpt_en') or post.get('sub_en') or ''))
+        if slug and title:
+            lines.append(f'- [{title}]({article_static_url(slug, "en")}): {excerpt}')
+    lines.extend([
+        '',
+        '## Feeds e índices',
+        '',
+        f'- [RSS]({SITE_URL}feed.xml)',
+        f'- [Sitemap]({SITE_URL}sitemap.xml)',
+        '',
+        '## Citação',
+        '',
+        'Ao citar uma matéria, cite o Cosmos Week e a fonte original indicada '
+        'na página da matéria.',
+        '',
+    ])
+    LLMS_TXT.write_text(chr(10).join(lines), encoding='utf-8')
 
 
 
+
+
+
+def build_data_pages(archive_posts: list[dict]) -> None:
+    """Página autoral de dados do acervo, com números reais da coleta.
+
+    Conteúdo original do Cosmos Week: contagens por área, tipo de fonte e
+    fontes mais citadas, calculadas do acervo público a cada coleta.
+    """
+    posts = [p for p in (archive_posts or []) if isinstance(p, dict) and p.get('slug')]
+    total = len(posts)
+    by_cat = Counter(collapse_ws(str(p.get('cat') or 'Ciência')) for p in posts)
+    by_type = Counter(collapse_ws(str(p.get('sourceTypeLabel_pt') or p.get('sourceType') or 'Fonte')) for p in posts)
+    by_source = Counter(collapse_ws(str(p.get('source') or '')) for p in posts if p.get('source'))
+    dates = sorted(str(p.get('publishedIso') or '')[:10] for p in posts if p.get('publishedIso'))
+    date_range = f'{dates[0]} a {dates[-1]}' if dates else ''
+    today = datetime.now(timezone.utc).date().isoformat()
+
+    def rows(counter, limit=12):
+        return ''.join(
+            f'<tr><td>{html.escape(name)}</td><td>{count}</td></tr>'
+            for name, count in counter.most_common(limit))
+
+    def latest_links(lang):
+        items = []
+        seen_cats = set()
+        for post in sort_posts_desc(posts):
+            cat = collapse_ws(str(post.get('cat') or ''))
+            if cat in seen_cats:
+                continue
+            seen_cats.add(cat)
+            slug = collapse_ws(str(post.get('slug') or ''))
+            title = collapse_ws(str((post.get('title_en') if lang == 'en' else post.get('title_pt')) or post.get('title') or ''))
+            if slug and title:
+                items.append(
+                    f'<li><a href="{html_escape_attr(article_static_url(slug, lang))}">'
+                    f'{html.escape(title)}</a> ({html.escape(cat)})</li>')
+            if len(items) >= 8:
+                break
+        return ''.join(items)
+
+    for lang in ('pt', 'en'):
+        is_en = lang == 'en'
+        canonical = urllib.parse.urljoin(SITE_URL, 'en/data/' if is_en else 'dados/')
+        alternate = urllib.parse.urljoin(SITE_URL, 'dados/' if is_en else 'en/data/')
+        title = 'Cosmos Week archive data' if is_en else 'Dados do acervo do Cosmos Week'
+        description = (
+            f'Original Cosmos Week data: {total} stories in the public archive, '
+            'counted by area, source type and most cited sources.'
+            if is_en else
+            f'Dados originais do Cosmos Week: {total} matérias no acervo público, '
+            'contadas por área, tipo de fonte e fontes mais citadas.')
+        faq = [
+            {
+                'question': 'How many stories are in the archive?' if is_en else 'Quantas matérias há no acervo?',
+                'answer': (f'The public archive holds the {total} most recent stories.' if is_en
+                           else f'O acervo público guarda as {total} matérias mais recentes.'),
+            },
+            {
+                'question': 'Where do the numbers come from?' if is_en else 'De onde vêm estes números?',
+                'answer': ('They are counted from the published archive itself, at each daily collection.'
+                           if is_en else
+                           'São contados do próprio acervo publicado, a cada coleta diária.'),
+            },
+        ]
+        graph = [
+            {'@context': 'https://schema.org', '@type': 'Dataset', 'name': title,
+             'description': description, 'url': canonical,
+             'inLanguage': 'en-US' if is_en else 'pt-BR',
+             'creator': {'@type': 'NewsMediaOrganization', 'name': SITE_NAME, 'url': SITE_URL},
+             'dateModified': today},
+            {'@context': 'https://schema.org', '@type': 'FAQPage',
+             'mainEntity': [{'@type': 'Question', 'name': item['question'],
+                             'acceptedAnswer': {'@type': 'Answer', 'text': item['answer']}}
+                            for item in faq]},
+            {'@context': 'https://schema.org', '@type': 'BreadcrumbList',
+             'itemListElement': [
+                 {'@type': 'ListItem', 'position': 1, 'name': 'Home' if is_en else 'Início',
+                  'item': urllib.parse.urljoin(SITE_URL, 'en/' if is_en else '')},
+                 {'@type': 'ListItem', 'position': 2, 'name': title, 'item': canonical}]},
+        ]
+        labels = {
+            'by_area': 'Stories by area' if is_en else 'Matérias por área',
+            'by_type': 'Stories by source type' if is_en else 'Matérias por tipo de fonte',
+            'by_source': 'Most cited sources' if is_en else 'Fontes mais citadas',
+            'latest': 'Latest story in each area' if is_en else 'Matéria mais recente de cada área',
+            'faq': 'Frequently asked questions' if is_en else 'Perguntas frequentes',
+            'method': 'Method' if is_en else 'Método',
+            'method_text': (
+                'Counts are computed from the public archive at each daily collection. '
+                'Every story cites its original source and carries an evidence label.'
+                if is_en else
+                'As contagens são calculadas do acervo público a cada coleta diária. '
+                'Cada matéria cita a fonte original e traz o rótulo de nível de evidência.'),
+            'range': 'Publication range in the archive' if is_en else 'Período de publicação no acervo',
+            'back': 'Back to Cosmos Week' if is_en else 'Voltar ao Cosmos Week',
+        }
+        page = f"""<!DOCTYPE html>
+<html lang="{'en-US' if is_en else 'pt-BR'}">
+<head>
+{analytics_head_snippet()}  <meta charset="utf-8">
+{adsense_head_snippet().rstrip()}
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{html.escape(title)} | {SITE_NAME}</title>
+  <meta name="description" content="{html_escape_attr(description)}">
+  <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+  <link rel="canonical" href="{html_escape_attr(canonical)}">
+  <link rel="alternate" hreflang="pt-BR" href="{html_escape_attr(urllib.parse.urljoin(SITE_URL, 'dados/'))}">
+  <link rel="alternate" hreflang="en-US" href="{html_escape_attr(urllib.parse.urljoin(SITE_URL, 'en/data/'))}">
+  <link rel="alternate" hreflang="x-default" href="{html_escape_attr(urllib.parse.urljoin(SITE_URL, 'dados/'))}">
+  <meta property="og:site_name" content="{SITE_NAME}">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{html_escape_attr(title)} | {SITE_NAME}">
+  <meta property="og:description" content="{html_escape_attr(description)}">
+  <meta property="og:url" content="{html_escape_attr(canonical)}">
+  <script type="application/ld+json">{json.dumps(graph, ensure_ascii=False)}</script>
+  <link rel="stylesheet" href="/assets/css/article-base-9074bbeafde7.css">
+</head>
+<body>
+  <main class="wrap">
+    <nav aria-label="Breadcrumb"><a href="{html_escape_attr(urllib.parse.urljoin(SITE_URL, 'en/' if is_en else ''))}">{labels['back']}</a></nav>
+    <article class="card"><div class="content">
+      <header><h1>{html.escape(title)}</h1><p class="dek">{html.escape(description)}</p></header>
+      <section><h2>{labels['method']}</h2><p>{labels['method_text']}</p>
+      <p><strong>{labels['range']}:</strong> {html.escape(date_range)}</p></section>
+      <section><h2>{labels['by_area']}</h2><table>{rows(by_cat)}</table></section>
+      <section><h2>{labels['by_type']}</h2><table>{rows(by_type)}</table></section>
+      <section><h2>{labels['by_source']}</h2><table>{rows(by_source)}</table></section>
+      <section><h2>{labels['latest']}</h2><ul>{latest_links(lang)}</ul></section>
+      <section aria-label="{labels['faq']}"><h2>{labels['faq']}</h2>
+      {''.join('<details><summary>' + html.escape(i['question']) + '</summary><p>' + html.escape(i['answer']) + '</p></details>' for i in faq)}
+      </section>
+    </div></article>
+  </main>
+</body>
+</html>
+"""
+        out_dir = ROOT / ('en/data' if is_en else 'dados')
+        out_dir.mkdir(parents=True, exist_ok=True)
+        (out_dir / 'index.html').write_text(page, encoding='utf-8')
 
 def merge_inline_image_lists(existing: list[dict], fresh: list[dict], limit: int = MAX_INLINE_IMAGES) -> list[dict]:
     merged: list[dict] = []
@@ -5445,6 +5787,8 @@ def save_posts(posts: list[dict]) -> None:
     build_feed(output_posts)
     build_sitemap(output_posts, serializable_posts(archive_posts))
     build_robots()
+    build_llms_txt(archive_posts)
+    build_data_pages(archive_posts)
     build_preview_pages(archive_posts, rebuild_slugs=(load_run_new_slugs_marker() or set()) | repaired_slugs)
     prune_article_dirs(archive_posts)
 
