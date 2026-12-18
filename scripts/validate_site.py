@@ -15,6 +15,7 @@ REQUIRED = [
     'livro/vortice-maligno/index.html', 'livro/vortice-maligno/checklist/index.html',
     'posts.json', 'posts.js', 'all_posts.json', 'assets/data/posts-index.json',
     'assets/data/archive-index.json', 'feed.xml', 'sitemap.xml', 'robots.txt',
+    'llms.txt', 'dados/index.html', 'en/data/index.html',
     'assets/img/livro/vortice-maligno-capa.webp',
 ]
 
@@ -126,6 +127,13 @@ def main():
                         errors.append(f'Sitemap aponta para página ausente: {url}')
         except (OSError, ElementTree.ParseError) as exc:
             errors.append(f'{name}: {exc}')
+    robots = (ROOT / 'robots.txt').read_text(encoding='utf-8') if (ROOT / 'robots.txt').is_file() else ''
+    for bot in ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'PerplexityBot', 'Google-Extended']:
+        if f'User-agent: {bot}' not in robots:
+            errors.append(f'robots.txt sem liberação explícita para {bot}')
+    llms = (ROOT / 'llms.txt').read_text(encoding='utf-8') if (ROOT / 'llms.txt').is_file() else ''
+    if 'sitemap.xml' not in llms or '/noticia/' not in llms:
+        errors.append('llms.txt incompleto: falta sitemap ou matérias')
     errors = list(dict.fromkeys(errors))
     print(f'{pages} páginas HTML verificadas; {len(errors)} erro(s).')
     for error in errors[:50]:

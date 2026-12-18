@@ -220,3 +220,48 @@ class PageFailureCacheTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class AiVisibilityTests(unittest.TestCase):
+    def test_robots_allows_ai_crawlers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / 'robots.txt'
+            with patch.object(cw, 'ROBOTS_TXT', target):
+                cw.build_robots()
+            text = target.read_text(encoding='utf-8')
+        for bot in ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot',
+                    'PerplexityBot', 'Google-Extended', 'CCBot']:
+            self.assertIn(f'User-agent: {bot}\nAllow: /', text)
+        self.assertIn('Sitemap: https://www.cosmosweek.com/sitemap.xml', text)
+
+    def test_llms_txt_lists_stories_and_sitemap(self):
+        post = {'slug': 'teste', 'title_pt': 'Matéria teste', 'excerpt_pt': 'Resumo.',
+                'title_en': 'Test story', 'excerpt_en': 'Summary.',
+                'publishedIso': '2026-12-17T00:00:00+00:00'}
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / 'llms.txt'
+            with patch.object(cw, 'LLMS_TXT', target):
+                cw.build_llms_txt([post])
+            text = target.read_text(encoding='utf-8')
+        self.assertIn('/noticia/teste/', text)
+        self.assertIn('/en/news/teste/', text)
+        self.assertIn('sitemap.xml', text)
+        self.assertIn('/dados/', text)
+
+    def test_article_faq_and_related_rendered_in_html(self):
+        base = {'slug': 'a', 'cat': 'Astronomia', 'sourceType': 'agency',
+                'source': 'NASA', 'srcUrl': 'https://www.nasa.gov/x',
+                'title_pt': 'Título A', 'excerpt_pt': 'Resumo A.',
+                'body_pt': '<p>Corpo.</p>', 'publishedIso': '2026-12-17T00:00:00+00:00',
+                'sourceTypeLabel_pt': 'Fonte institucional',
+                'evidenceLabel_pt': 'Resultado publicado'}
+        other = dict(base, slug='b', title_pt='Título B')
+        faq = cw.article_faq(base, 'pt', 'Título A', 'Resumo A.', 'NASA', base['srcUrl'])
+        self.assertEqual(len(faq), 3)
+        self.assertIn('NASA', faq[1]['answer'])
+        related = cw.related_posts_for(base, [base, other])
+        self.assertEqual([p['slug'] for p in related], ['b'])
+        page = cw.render_static_article_page(base, 'pt', related)
+        self.assertIn('FAQPage', page)
+        self.assertIn('Perguntas frequentes', page)
+        self.assertIn('/noticia/b/', page)
