@@ -2728,8 +2728,8 @@ def _sentence_is_formulaic_pt(sentence: str) -> bool:
     return _sentence_is_formulaic(sentence, 'pt')
 
 
-def _near_duplicate_paragraph(text: str, kept: list[str]) -> bool:
-    """Parágrafo quase igual a um já mantido na mesma matéria sai fora.
+def _near_duplicate_index(text: str, kept: list[str]) -> int | None:
+    """Índice do parágrafo já mantido quase igual a ``text``, se houver.
 
     Regra do Humberto (13/12/2026): nada de parágrafo duplicado nem
     roteiro fixo repetido, fica cansativo.
@@ -2737,14 +2737,18 @@ def _near_duplicate_paragraph(text: str, kept: list[str]) -> bool:
     import difflib
     norm = normalize_text(text)
     if len(norm) < 60:
-        return False
-    for other in kept:
+        return None
+    for index, other in enumerate(kept):
         other_norm = normalize_text(other)
         if norm in other_norm or other_norm in norm:
-            return True
+            return index
         if difflib.SequenceMatcher(None, norm, other_norm).ratio() > 0.55:
-            return True
-    return False
+            return index
+    return None
+
+
+def _near_duplicate_paragraph(text: str, kept: list[str]) -> bool:
+    return _near_duplicate_index(text, kept) is not None
 
 
 def strip_formulaic_sentences(body_html: str, lang: str = 'pt') -> str:
@@ -2762,7 +2766,19 @@ def strip_formulaic_sentences(body_html: str, lang: str = 'pt') -> str:
         if len(paragraph) < 45:
             continue
         key = normalize_text(paragraph)
-        if key in seen or _near_duplicate_paragraph(paragraph, paragraphs):
+        if key in seen:
+            continue
+        duplicate_index = _near_duplicate_index(paragraph, paragraphs)
+        if duplicate_index is not None:
+            # Rodada 434 (18/12/2026): a matéria nasceu com o resumo
+            # truncado como primeiro parágrafo e o mesmo parágrafo
+            # completo logo depois. Manter o primeiro jogava fora o
+            # texto completo e deixava a frase cortada no ar; entre
+            # quase-duplicados fica sempre a versão mais longa.
+            if len(paragraph) > len(paragraphs[duplicate_index]):
+                seen.discard(normalize_text(paragraphs[duplicate_index]))
+                paragraphs[duplicate_index] = paragraph
+                seen.add(key)
             continue
         seen.add(key)
         paragraphs.append(paragraph)
@@ -2816,7 +2832,10 @@ def repair_formulaic_pt_post(post: dict) -> bool:
     # Matéria que ficaria vazia mantém o resumo como corpo mínimo.
     if len(re.findall(r'<p\b', after)) < 2:
         summary = collapse_ws(post.get('sub_pt') or post.get('title_pt') or '')
-        if summary and normalize_text(summary) not in normalize_text(after):
+        # Resumo truncado é prefixo do parágrafo completo que sobrou;
+        # recolocá-lo recria o duplicado da rodada 434.
+        summary_key = normalize_text(summary).rstrip('.!?')
+        if summary and summary_key not in normalize_text(after):
             after = f'<p>{html.escape(summary)}</p>' + after
     post['body_pt'] = after
     post['body'] = after

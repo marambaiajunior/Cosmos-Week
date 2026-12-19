@@ -94,10 +94,40 @@ class GeminiRegressionTests(unittest.TestCase):
 
 
 class PreservationTests(unittest.TestCase):
+    def test_duplicate_truncated_paragraph_keeps_complete_version(self):
+        # Rodada 434 (18/12/2026): matéria com resumo truncado e o mesmo
+        # parágrafo completo em seguida derrubou a validação pré-coleta,
+        # porque o reparo mantinha a versão cortada. Entre
+        # quase-duplicados tem que ficar o parágrafo completo.
+        truncated = ('Termo de cooperação entre Prefeitura de São Paulo, Ipen e '
+                     'Cietec viabilizará o projeto que pretende transformar a '
+                     'capital em campo de provas para.')
+        complete = truncated[:-1] + ' soluções inovadoras.'
+        body = f'<p>{truncated}</p><p>{complete}</p>'
+        self.assertEqual(cw.strip_formulaic_sentences_pt(body),
+                         f'<p>{complete}</p>')
+        post = {'body_pt': body, 'body_en': '', 'sub_pt': truncated,
+                'excerpt_pt': complete, 'highlights_pt': []}
+        self.assertTrue(cw.repair_formulaic_pt_post(post))
+        self.assertEqual(post['body_pt'], f'<p>{complete}</p>')
+
     def test_offline_generation_keeps_bilingual_articles_and_shared_styles(self):
         from validate_site import PageParser
         from xml.etree import ElementTree
-        original = json.loads(cw.POSTS_JSON.read_text(encoding='utf-8'))[:2]
+        # Preservação se prova com matéria já limpa: pegar os 2 primeiros
+        # do posts.json fazia o teste depender da pauta do dia e quebrar
+        # quando uma matéria reparável entrava no topo (rodada 434).
+        candidates = json.loads(cw.POSTS_JSON.read_text(encoding='utf-8'))
+        original = []
+        for post in candidates:
+            probe = copy.deepcopy(post)
+            cw.repair_formulaic_pt_post(probe)
+            if (probe.get('body_pt') == post.get('body_pt')
+                    and probe.get('body_en') == post.get('body_en')):
+                original.append(post)
+            if len(original) == 2:
+                break
+        self.assertEqual(len(original), 2)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             replacements = {
@@ -109,7 +139,7 @@ class PreservationTests(unittest.TestCase):
                 'PREVIEW_DIR': root / 'noticia', 'PREVIEW_EN_DIR': root / 'en/news',
                 'RUN_NEW_SLUGS_JSON': root / '.cosmos-new-slugs.json',
             }
-            with patch.multiple(cw, **replacements), patch.object(cw, 'enrich_posts_media'), patch.object(cw, 'repair_broken_images', return_value=False), patch('urllib.request.urlopen', side_effect=AssertionError('Unexpected network request')) as network:
+            with patch.multiple(cw, **replacements), patch.object(cw, 'enrich_posts_media'), patch.object(cw, 'repair_broken_images', return_value=False), patch.object(cw, '_prewarm_image_status'), patch('urllib.request.urlopen', side_effect=AssertionError('Unexpected network request')) as network:
                 cw.save_posts([cw.mark_preserve_content(copy.deepcopy(post)) for post in original])
             network.assert_not_called()
             generated = json.loads((root / 'posts.json').read_text(encoding='utf-8'))
@@ -153,7 +183,7 @@ class PreservationTests(unittest.TestCase):
             old_post['slug'] = 'materia-antiga-score-alto'
             old_post['publishedIso'] = '2026-01-01T00:00:00+00:00'
             edition = [cw.mark_preserve_content(copy.deepcopy(original[0])), old_post]
-            with patch.multiple(cw, **replacements), patch.object(cw, 'enrich_posts_media'), patch.object(cw, 'repair_broken_images', return_value=False), patch('urllib.request.urlopen', side_effect=AssertionError('Unexpected network request')):
+            with patch.multiple(cw, **replacements), patch.object(cw, 'enrich_posts_media'), patch.object(cw, 'repair_broken_images', return_value=False), patch.object(cw, '_prewarm_image_status'), patch('urllib.request.urlopen', side_effect=AssertionError('Unexpected network request')):
                 cw.save_posts(edition)
             generated = json.loads((root / 'posts.json').read_text(encoding='utf-8'))
             archive = json.loads((root / 'all_posts.json').read_text(encoding='utf-8'))
