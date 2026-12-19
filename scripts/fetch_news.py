@@ -2728,8 +2728,8 @@ def _sentence_is_formulaic_pt(sentence: str) -> bool:
     return _sentence_is_formulaic(sentence, 'pt')
 
 
-def _near_duplicate_paragraph(text: str, kept: list[str]) -> bool:
-    """Parágrafo quase igual a um já mantido na mesma matéria sai fora.
+def _near_duplicate_index(text: str, kept: list[str]) -> int | None:
+    """Índice do parágrafo já mantido quase igual a ``text``, se houver.
 
     Regra do Humberto (13/12/2026): nada de parágrafo duplicado nem
     roteiro fixo repetido, fica cansativo.
@@ -2737,14 +2737,18 @@ def _near_duplicate_paragraph(text: str, kept: list[str]) -> bool:
     import difflib
     norm = normalize_text(text)
     if len(norm) < 60:
-        return False
-    for other in kept:
+        return None
+    for index, other in enumerate(kept):
         other_norm = normalize_text(other)
         if norm in other_norm or other_norm in norm:
-            return True
+            return index
         if difflib.SequenceMatcher(None, norm, other_norm).ratio() > 0.55:
-            return True
-    return False
+            return index
+    return None
+
+
+def _near_duplicate_paragraph(text: str, kept: list[str]) -> bool:
+    return _near_duplicate_index(text, kept) is not None
 
 
 def strip_formulaic_sentences(body_html: str, lang: str = 'pt') -> str:
@@ -2762,7 +2766,19 @@ def strip_formulaic_sentences(body_html: str, lang: str = 'pt') -> str:
         if len(paragraph) < 45:
             continue
         key = normalize_text(paragraph)
-        if key in seen or _near_duplicate_paragraph(paragraph, paragraphs):
+        if key in seen:
+            continue
+        duplicate_index = _near_duplicate_index(paragraph, paragraphs)
+        if duplicate_index is not None:
+            # Rodada 434 (18/12/2026): a matéria nasceu com o resumo
+            # truncado como primeiro parágrafo e o mesmo parágrafo
+            # completo logo depois. Manter o primeiro jogava fora o
+            # texto completo e deixava a frase cortada no ar; entre
+            # quase-duplicados fica sempre a versão mais longa.
+            if len(paragraph) > len(paragraphs[duplicate_index]):
+                seen.discard(normalize_text(paragraphs[duplicate_index]))
+                paragraphs[duplicate_index] = paragraph
+                seen.add(key)
             continue
         seen.add(key)
         paragraphs.append(paragraph)
@@ -2816,7 +2832,10 @@ def repair_formulaic_pt_post(post: dict) -> bool:
     # Matéria que ficaria vazia mantém o resumo como corpo mínimo.
     if len(re.findall(r'<p\b', after)) < 2:
         summary = collapse_ws(post.get('sub_pt') or post.get('title_pt') or '')
-        if summary and normalize_text(summary) not in normalize_text(after):
+        # Resumo truncado é prefixo do parágrafo completo que sobrou;
+        # recolocá-lo recria o duplicado da rodada 434.
+        summary_key = normalize_text(summary).rstrip('.!?')
+        if summary and summary_key not in normalize_text(after):
             after = f'<p>{html.escape(summary)}</p>' + after
     post['body_pt'] = after
     post['body'] = after
@@ -5188,6 +5207,43 @@ def prune_article_dirs(archive_posts: list[dict]) -> int:
         print(f'Poda do acervo: {removed} pastas de notícias antigas removidas (teto de {MAX_ARCHIVE_POSTS}).')
     return removed
 
+def stale_related_link_slugs(archive_posts: list[dict], removed_slugs: set[str]) -> set[str]:
+    """Matérias do acervo cuja página atual linka para matéria podada.
+
+    Rodada 435 (19/12/2026): matérias novas empurraram as mais antigas
+    para fora do acervo de MAX_ARCHIVE_POSTS e a poda apagou as páginas
+    delas, mas as páginas sobreviventes só são reconstruídas quando são
+    novas ou reparadas. Os links de "Leitura relacionada" gerados numa
+    rodada anterior continuaram apontando para as podadas e a validação
+    reprovou a rodada com 18 links ausentes (9 slugs em PT e EN).
+    Quem linka para matéria removida tem que ser reconstruído, com a
+    lista de relacionadas recalculada só com o acervo atual.
+    """
+    if not removed_slugs:
+        return set()
+    targets = tuple(
+        f'/{prefix}/{slug}/'
+        for slug in removed_slugs
+        for prefix in ('noticia', 'en/news')
+    )
+    stale = set()
+    for post in archive_posts:
+        slug = collapse_ws(str(post.get('slug') or ''))
+        if not slug:
+            continue
+        for base in (PREVIEW_DIR, PREVIEW_EN_DIR):
+            page = base / slug / 'index.html'
+            if not page.is_file():
+                continue
+            try:
+                text = page.read_text(encoding='utf-8', errors='ignore')
+            except OSError:
+                continue
+            if any(target in text for target in targets):
+                stale.add(slug)
+                break
+    return stale
+
 def save_archive_posts(posts: list[dict]) -> None:
     sanitized = sanitize_posts(sort_posts_desc(posts))
     ARCHIVE_POSTS_JSON.write_text(
@@ -5724,6 +5780,11 @@ def save_posts(posts: list[dict]) -> None:
     # deve ser mais-recente-primeiro para RSS, sitemap e leitores externos.
     posts_sorted = sort_posts_desc(posts)
 
+    previous_archive_slugs = {
+        collapse_ws(str(post.get('slug') or ''))
+        for post in load_archive_posts()
+    }
+    previous_archive_slugs.discard('')
     archive_posts = merge_archive_posts(posts_sorted)
     # Reparo vale para o acervo inteiro, não só a edição do dia: molde,
     # parágrafo duplicado e imagem quebrada não voltam pelo arquivo.
@@ -5789,7 +5850,31 @@ def save_posts(posts: list[dict]) -> None:
     build_robots()
     build_llms_txt(archive_posts)
     build_data_pages(archive_posts)
-    build_preview_pages(archive_posts, rebuild_slugs=(load_run_new_slugs_marker() or set()) | repaired_slugs)
+    # Matérias que saíram do acervo (corte das MAX_ARCHIVE_POSTS ou pasta
+    # órfã de rodada anterior) serão podadas logo abaixo; páginas que
+    # ainda linkam para elas, via leitura relacionada antiga, precisam
+    # ser reconstruídas antes da poda, senão sobra link ausente e a
+    # validação derruba a rodada (rodada 435).
+    archive_slugs = {
+        collapse_ws(str(post.get('slug') or ''))
+        for post in archive_posts
+    }
+    archive_slugs.discard('')
+    removed_slugs = previous_archive_slugs - archive_slugs
+    for base in (PREVIEW_DIR, PREVIEW_EN_DIR):
+        if base.is_dir():
+            removed_slugs.update(
+                child.name for child in base.iterdir()
+                if child.is_dir() and (child / 'index.html').is_file()
+            )
+    removed_slugs -= archive_slugs
+    stale_slugs = stale_related_link_slugs(archive_posts, removed_slugs)
+    if stale_slugs:
+        print(f'Acervo: {len(stale_slugs)} páginas reconstruídas por link relacionado para matéria podada.')
+    build_preview_pages(
+        archive_posts,
+        rebuild_slugs=(load_run_new_slugs_marker() or set()) | repaired_slugs | stale_slugs,
+    )
     prune_article_dirs(archive_posts)
 
 
