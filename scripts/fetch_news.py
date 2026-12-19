@@ -5207,6 +5207,43 @@ def prune_article_dirs(archive_posts: list[dict]) -> int:
         print(f'Poda do acervo: {removed} pastas de notícias antigas removidas (teto de {MAX_ARCHIVE_POSTS}).')
     return removed
 
+def stale_related_link_slugs(archive_posts: list[dict], removed_slugs: set[str]) -> set[str]:
+    """Matérias do acervo cuja página atual linka para matéria podada.
+
+    Rodada 435 (19/12/2026): matérias novas empurraram as mais antigas
+    para fora do acervo de MAX_ARCHIVE_POSTS e a poda apagou as páginas
+    delas, mas as páginas sobreviventes só são reconstruídas quando são
+    novas ou reparadas. Os links de "Leitura relacionada" gerados numa
+    rodada anterior continuaram apontando para as podadas e a validação
+    reprovou a rodada com 18 links ausentes (9 slugs em PT e EN).
+    Quem linka para matéria removida tem que ser reconstruído, com a
+    lista de relacionadas recalculada só com o acervo atual.
+    """
+    if not removed_slugs:
+        return set()
+    targets = tuple(
+        f'/{prefix}/{slug}/'
+        for slug in removed_slugs
+        for prefix in ('noticia', 'en/news')
+    )
+    stale = set()
+    for post in archive_posts:
+        slug = collapse_ws(str(post.get('slug') or ''))
+        if not slug:
+            continue
+        for base in (PREVIEW_DIR, PREVIEW_EN_DIR):
+            page = base / slug / 'index.html'
+            if not page.is_file():
+                continue
+            try:
+                text = page.read_text(encoding='utf-8', errors='ignore')
+            except OSError:
+                continue
+            if any(target in text for target in targets):
+                stale.add(slug)
+                break
+    return stale
+
 def save_archive_posts(posts: list[dict]) -> None:
     sanitized = sanitize_posts(sort_posts_desc(posts))
     ARCHIVE_POSTS_JSON.write_text(
@@ -5743,6 +5780,11 @@ def save_posts(posts: list[dict]) -> None:
     # deve ser mais-recente-primeiro para RSS, sitemap e leitores externos.
     posts_sorted = sort_posts_desc(posts)
 
+    previous_archive_slugs = {
+        collapse_ws(str(post.get('slug') or ''))
+        for post in load_archive_posts()
+    }
+    previous_archive_slugs.discard('')
     archive_posts = merge_archive_posts(posts_sorted)
     # Reparo vale para o acervo inteiro, não só a edição do dia: molde,
     # parágrafo duplicado e imagem quebrada não voltam pelo arquivo.
@@ -5808,7 +5850,31 @@ def save_posts(posts: list[dict]) -> None:
     build_robots()
     build_llms_txt(archive_posts)
     build_data_pages(archive_posts)
-    build_preview_pages(archive_posts, rebuild_slugs=(load_run_new_slugs_marker() or set()) | repaired_slugs)
+    # Matérias que saíram do acervo (corte das MAX_ARCHIVE_POSTS ou pasta
+    # órfã de rodada anterior) serão podadas logo abaixo; páginas que
+    # ainda linkam para elas, via leitura relacionada antiga, precisam
+    # ser reconstruídas antes da poda, senão sobra link ausente e a
+    # validação derruba a rodada (rodada 435).
+    archive_slugs = {
+        collapse_ws(str(post.get('slug') or ''))
+        for post in archive_posts
+    }
+    archive_slugs.discard('')
+    removed_slugs = previous_archive_slugs - archive_slugs
+    for base in (PREVIEW_DIR, PREVIEW_EN_DIR):
+        if base.is_dir():
+            removed_slugs.update(
+                child.name for child in base.iterdir()
+                if child.is_dir() and (child / 'index.html').is_file()
+            )
+    removed_slugs -= archive_slugs
+    stale_slugs = stale_related_link_slugs(archive_posts, removed_slugs)
+    if stale_slugs:
+        print(f'Acervo: {len(stale_slugs)} páginas reconstruídas por link relacionado para matéria podada.')
+    build_preview_pages(
+        archive_posts,
+        rebuild_slugs=(load_run_new_slugs_marker() or set()) | repaired_slugs | stale_slugs,
+    )
     prune_article_dirs(archive_posts)
 
 
